@@ -7,7 +7,8 @@ from .config import MCP_LOG_LEVEL, MCP_TRANSPORT, TODO_API_KEY
 
 logging.basicConfig(level=MCP_LOG_LEVEL.upper(), stream=sys.stderr)
 
-if not TODO_API_KEY:
+# Over HTTP every caller sends their own token, so there is no server-side key
+if MCP_TRANSPORT != "http" and not TODO_API_KEY:
     print(
         "ERROR: TODO_API_KEY is required. Set it in your environment or .env file.",
         file=sys.stderr,

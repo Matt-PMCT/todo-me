@@ -284,18 +284,19 @@ claude.ai / Remote Client
   Todo-Me API (internal network)
 ```
 
-The MCP server acts as a **pass-through** for authentication. It forwards the user's API token to the Todo-Me API on every request. This means:
+The MCP server holds no credentials of its own. For every request it:
 
-- No separate auth system for MCP
-- Token scopes, expiration, and rate limits all handled by the existing API
-- The MCP server validates tokens by calling `GET /api/v1/auth/me` on first use
-- Per-user isolation is automatic (the API enforces ownership)
+1. Rejects anything that isn't shaped like a named token (`tm_` + 64 hex characters) with a 401.
+2. Checks the token with `GET /api/v1/auth/me`. A 401 is passed on; any other failure also refuses the request.
+3. Makes the tool's API calls with that same token, so expiration, scopes, ownership and rate limits are enforced by the existing API.
+
+The check isn't cached, so a revoked token stops working at once. The transport is stateless, and the shared HTTP client keeps no cookies, so nothing carries over from one caller to another. See `mcp-server/todo_me_mcp/auth.py`.
 
 ## 6. Nginx Configuration (Remote Transport)
 
-Add to the existing `pmct.work` Nginx config. This block must appear alongside the existing `^~ /todo-me/` location block. The longer prefix (`/todo-me/mcp/`) takes priority automatically under Nginx's `^~` matching rules.
+Add to the host's Nginx config. This block must appear alongside the existing `^~ /todo-me/` location block. The longer prefix (`/todo-me/mcp/`) takes priority automatically under Nginx's `^~` matching rules.
 
-> **Prerequisite:** The `api_limit` rate limit zone must be defined in the `http` block. The production Nginx config already defines `limit_req_zone $binary_remote_addr zone=api_limit:10m rate=10r/s;` in the `http` block, so no additional zone definition is needed.
+> **Prerequisite:** The `api_limit` rate limit zone must be defined in the `http` block. For example: `limit_req_zone $binary_remote_addr zone=api_limit:10m rate=10r/s;`. Without it, leave out the `limit_req` line.
 
 ```nginx
 # MCP Server (Streamable HTTP)
@@ -327,7 +328,7 @@ location ^~ /todo-me/mcp/ {
 
 | Requirement | Implementation |
 |-------------|---------------|
-| Auth on all remote transports | Bearer token required, validated against Todo-Me API |
+| Auth on all remote transports | Caller's own API token required on every request, checked against the Todo-Me API |
 | OAuth 2.1 recommendation | Not implemented — see rationale below |
 | API key auth fallback | Named API tokens (`tm_` prefix) already exist |
 | Per-user credential scoping | Enforced by Todo-Me API ownership model |
@@ -338,7 +339,7 @@ location ^~ /todo-me/mcp/ {
 | Localhost binding by default | Docker binds to `127.0.0.1:8084` |
 | Dockerfile for isolation | Dedicated container on `todo-network` |
 | Rate limiting | Nginx `api_limit` zone (defined in server `http` block) + Todo-Me's own rate limits |
-| Audit logging | Log all tool invocations with timestamp and user identity |
+| Audit logging | The Todo-Me API logs each authenticated request with the token ID |
 | Pinned dependencies | `requirements.txt` with pinned versions |
 | Minimal dependencies | `mcp`, `httpx`, `python-dotenv` only |
 
@@ -348,6 +349,7 @@ Issue #124 recommends OAuth 2.1 for remote transports. This is **not implemented
 
 - Todo-Me is a **single-user, self-hosted** application — there is no multi-user or shared deployment scenario
 - The existing named API token system (`tm_` prefix) provides equivalent security for this use case: scoped permissions, expiration, and per-user isolation
+- claude.ai custom connectors accept a fixed request header, so OAuth isn't needed to connect
 - OAuth adds significant complexity (authorization server, token exchange flow, refresh tokens) with no benefit for a single-user setup
 - If multi-user support is added in the future, OAuth should be revisited at that point
 
@@ -358,7 +360,7 @@ MCP Server responsibilities:
   - Validate tool argument types and ranges
   - Forward auth tokens (never store or log them)
   - Sanitize API error responses before returning to LLM
-  - Log tool invocations for audit
+  - Reject requests without a valid caller token
 
 Todo-Me API responsibilities (already implemented):
   - Token validation and expiration
@@ -437,7 +439,7 @@ Full set for `.env.example`:
 ```env
 # Required
 TODO_API_URL=https://pmct.work/todo-me   # Base URL to Todo-Me (include path prefix if any)
-TODO_API_KEY=tm_xxxxxxxxxxxx              # Named API token (tm_ prefix)
+TODO_API_KEY=tm_xxxxxxxxxxxx              # Named API token, stdio only (http callers send their own)
 
 # Optional (defaults shown)
 MCP_TRANSPORT=stdio                       # "stdio" or "http"
@@ -548,8 +550,8 @@ In `.claude/settings.json` or project-level MCP config:
 
 ### claude.ai Custom Connector (Remote HTTP)
 
-URL: `https://pmct.work/todo-me/mcp/`
-Authentication: Bearer token (Todo-Me API key)
+URL: `https://todo.example.com/todo-me/mcp/mcp`
+Authentication: request header `authorization` with the value `Bearer tm_...`. See `mcp-server/README.md`.
 
 ## 12. Implementation Plan
 
