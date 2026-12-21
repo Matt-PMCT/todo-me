@@ -620,18 +620,21 @@ final class TaskService
         }
 
         // Parse the recurrence rule
-        $rule = $this->recurrenceRuleParser->parse($completedTask->getRecurrenceRule());
+        $timezone = $completedTask->getOwner()?->getTimezone() ?? 'UTC';
+        $rule = $this->recurrenceRuleParser->parse($completedTask->getRecurrenceRule(), $timezone);
 
         // Determine the reference date based on recurrence type
+        // Issue #125: "completed on" is a date in the owner's timezone
+        $completedAt = ($completedTask->getCompletedAt() ?? new \DateTimeImmutable())->setTimezone(new \DateTimeZone($timezone));
         $referenceDate = $rule->isRelative()
-            ? $completedTask->getCompletedAt() ?? new \DateTimeImmutable()
-            : $completedTask->getDueDate() ?? new \DateTimeImmutable();
+            ? $completedAt
+            : $completedTask->getDueDate() ?? $completedAt;
 
         // Calculate next date
         $nextDueDate = $this->nextDateCalculator->calculate($rule, $referenceDate);
 
-        // Check if we should create another instance
-        if (!$this->nextDateCalculator->shouldCreateNextInstance($rule, $nextDueDate)) {
+        // Use the stored end date: parsing "until March 1" again after March 1 would give next year
+        if (!$this->nextDateCalculator->shouldCreateNextInstance($completedTask->getRecurrenceEndDate(), $nextDueDate)) {
             return null;
         }
 
@@ -643,6 +646,7 @@ final class TaskService
         $nextTask->setStatus(Task::STATUS_PENDING);
         $nextTask->setPriority($completedTask->getPriority());
         $nextTask->setDueDate($nextDueDate->setTime(0, 0, 0));
+        $nextTask->setDueTime($completedTask->getDueTime());
         $nextTask->setProject($completedTask->getProject());
 
         // Copy tags
@@ -851,15 +855,12 @@ final class TaskService
     private function applyRecurrence(Task $task, string $recurrenceRule): void
     {
         // Parse and validate the rule
-        $rule = $this->recurrenceRuleParser->parse($recurrenceRule);
+        $rule = $this->recurrenceRuleParser->parse($recurrenceRule, $task->getOwner()?->getTimezone() ?? 'UTC');
 
         // Apply to task
         $task->setIsRecurring(true);
         $task->setRecurrenceRule($recurrenceRule);
         $task->setRecurrenceType($rule->type->value);
-
-        if ($rule->endDate !== null) {
-            $task->setRecurrenceEndDate($rule->endDate);
-        }
+        $task->setRecurrenceEndDate($rule->endDate);
     }
 }

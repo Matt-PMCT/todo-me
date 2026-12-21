@@ -345,29 +345,24 @@ class Task implements UserOwnedInterface
             return false;
         }
 
-        // Issue #123: Use owner's timezone for date boundary calculations
-        $timezone = new \DateTimeZone($this->getOwner()?->getTimezone() ?? 'UTC');
-        $now = new \DateTimeImmutable('now', $timezone);
-        $today = new \DateTimeImmutable('today', $timezone);
+        $now = $this->getOwnerNow();
+        $dueDate = $this->dueDate->format('Y-m-d');
+        $today = $now->format('Y-m-d');
 
-        // Past date = overdue
-        if ($this->dueDate < $today) {
-            return true;
-        }
+        // Without a time, a task due today is not overdue until the day ends
+        return $dueDate < $today
+            || ($dueDate === $today && $this->dueTime !== null && $this->dueTime->format('H:i:s') < $now->format('H:i:s'));
+    }
 
-        // Today with time set = compare current time
-        if ($this->dueDate->format('Y-m-d') === $today->format('Y-m-d') && $this->dueTime !== null) {
-            $dueDateTime = $this->dueDate->setTime(
-                (int) $this->dueTime->format('H'),
-                (int) $this->dueTime->format('i')
-            );
-
-            return $dueDateTime < $now;
-        }
-
-        // Today without time = end of day (not overdue yet)
-        // Future date = not overdue
-        return false;
+    /**
+     * The current time in the owner's timezone.
+     *
+     * Issues #123, #125: a due date is a calendar date without a timezone (Doctrine hydrates it as
+     * midnight UTC), so compare it with the owner's date as Y-m-d, never as a point in time.
+     */
+    private function getOwnerNow(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('now', new \DateTimeZone($this->getOwner()?->getTimezone() ?? 'UTC'));
     }
 
     /**
@@ -381,15 +376,10 @@ class Task implements UserOwnedInterface
             return null;
         }
 
-        // Issue #123: Use owner's timezone for date boundary calculations
-        $timezone = new \DateTimeZone($this->getOwner()?->getTimezone() ?? 'UTC');
-        $today = new \DateTimeImmutable('today', $timezone);
+        $dueDate = new \DateTimeImmutable($this->dueDate->format('Y-m-d'));
+        $today = new \DateTimeImmutable($this->getOwnerNow()->format('Y-m-d'));
 
-        if ($this->dueDate >= $today) {
-            return null;
-        }
-
-        return (int) $this->dueDate->diff($today)->days;
+        return $dueDate < $today ? (int) $dueDate->diff($today)->days : null;
     }
 
     /**

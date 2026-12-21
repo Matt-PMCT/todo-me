@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Api;
 
 use App\Entity\Task;
+use App\Entity\User;
 use App\Tests\Functional\ApiTestCase;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -786,5 +787,93 @@ class RecurringTaskApiTest extends ApiTestCase
         // originalTaskId is only present when not null (for subsequent tasks in a chain)
         // For newly created tasks, it should not be present since there's no original
         $this->assertArrayNotHasKey('originalTaskId', $data);
+    }
+
+    // ========================================
+    // Timezone and End Date Tests (Issue #125)
+    // ========================================
+
+    public function testRelativeRecurrenceCountsFromTheOwnersCompletionDate(): void
+    {
+        // These timezones never share a calendar date, so one always differs from UTC
+        foreach (['Pacific/Pago_Pago', 'Pacific/Kiritimati'] as $i => $timezone) {
+            $user = $this->createUser("recurring-tz{$i}@example.com", 'Password123');
+            $user->setSettings(['timezone' => $timezone]);
+            $this->entityManager?->flush();
+
+            $next = $this->createAndComplete($user, ['recurrenceRule' => 'every! day', 'dueDate' => '2026-01-24']);
+
+            $tomorrow = new \DateTimeImmutable('tomorrow', new \DateTimeZone($timezone));
+            $this->assertSame($tomorrow->format('Y-m-d'), $next['dueDate'] ?? null, $timezone);
+        }
+    }
+
+    public function testRecurrenceEndDateIsNotMovedToNextYearWhenCompletedLate(): void
+    {
+        $user = $this->createUser('recurring-late@example.com', 'Password123');
+        $task = $this->createRecurringTask($user, ['recurrenceRule' => 'every day until March 1', 'dueDate' => '2026-03-01']);
+
+        // As if it had been created before March 1 of this year, and is completed after it
+        $entity = $this->entityManager?->find(Task::class, $task['id']);
+        $this->assertNotNull($entity);
+        $entity->setRecurrenceEndDate(new \DateTimeImmutable('2026-03-01'));
+        $this->entityManager?->flush();
+
+        $this->assertNull($this->complete($user, $task['id']));
+    }
+
+    public function testChangingTheRuleRemovesTheOldEndDate(): void
+    {
+        $user = $this->createUser('recurring-enddate@example.com', 'Password123');
+        $task = $this->createRecurringTask($user, ['recurrenceRule' => 'every day until 2026-01-24', 'dueDate' => '2026-01-24']);
+
+        $this->authenticatedApiRequest($user, 'PATCH', '/api/v1/tasks/'.$task['id'], ['recurrenceRule' => 'every day']);
+
+        $this->assertSame('2026-01-25', $this->complete($user, $task['id'])['dueDate'] ?? null);
+    }
+
+    public function testNextInstanceKeepsTheDueTime(): void
+    {
+        $user = $this->createUser('recurring-time@example.com', 'Password123');
+
+        $next = $this->createAndComplete($user, ['recurrenceRule' => 'every day', 'dueDate' => '2026-01-24', 'dueTime' => '14:30']);
+
+        $this->assertSame('14:30', $next['dueTime'] ?? null);
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private function createRecurringTask(User $user, array $data): array
+    {
+        return $this->getResponseData($this->authenticatedApiRequest(
+            $user,
+            'POST',
+            '/api/v1/tasks',
+            ['title' => 'Recurring', 'isRecurring' => true] + $data
+        ));
+    }
+
+    /**
+     * @return array<string, mixed>|null The next instance
+     */
+    private function complete(User $user, string $taskId): ?array
+    {
+        $response = $this->authenticatedApiRequest($user, 'PATCH', "/api/v1/tasks/{$taskId}/status", ['status' => 'completed']);
+        $this->assertResponseStatusCode(Response::HTTP_OK, $response);
+
+        return $this->getResponseData($response)['nextTask'] ?? null;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>|null The next instance
+     */
+    private function createAndComplete(User $user, array $data): ?array
+    {
+        return $this->complete($user, $this->createRecurringTask($user, $data)['id']);
     }
 }

@@ -54,8 +54,7 @@ final class ReminderTrackingService
      */
     public function shouldSendOverdueReminder(Task $task): bool
     {
-        $today = (new \DateTimeImmutable())->format('Y-m-d');
-        $key = $this->buildKey($task, 'overdue:'.$today);
+        $key = $this->buildKey($task, 'overdue:'.$this->ownerToday($task));
 
         return $this->redisService->get($key) === null;
     }
@@ -65,8 +64,7 @@ final class ReminderTrackingService
      */
     public function markOverdueReminderSent(Task $task): void
     {
-        $today = (new \DateTimeImmutable())->format('Y-m-d');
-        $key = $this->buildKey($task, 'overdue:'.$today);
+        $key = $this->buildKey($task, 'overdue:'.$this->ownerToday($task));
         $this->redisService->set($key, (string) time(), self::TTL_SECONDS);
     }
 
@@ -75,8 +73,7 @@ final class ReminderTrackingService
      */
     public function shouldSendDueTodayReminder(Task $task): bool
     {
-        $today = (new \DateTimeImmutable())->format('Y-m-d');
-        $key = $this->buildKey($task, 'due_today:'.$today);
+        $key = $this->buildKey($task, 'due_today:'.$this->ownerToday($task));
 
         return $this->redisService->get($key) === null;
     }
@@ -86,8 +83,7 @@ final class ReminderTrackingService
      */
     public function markDueTodayReminderSent(Task $task): void
     {
-        $today = (new \DateTimeImmutable())->format('Y-m-d');
-        $key = $this->buildKey($task, 'due_today:'.$today);
+        $key = $this->buildKey($task, 'due_today:'.$this->ownerToday($task));
         $this->redisService->set($key, (string) time(), self::TTL_SECONDS);
     }
 
@@ -102,6 +98,14 @@ final class ReminderTrackingService
         foreach ($keys as $key) {
             $this->redisService->delete($key);
         }
+    }
+
+    /**
+     * Issue #125: "once per day" means the owner's day.
+     */
+    private function ownerToday(Task $task): string
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone($task->getOwner()?->getTimezone() ?? 'UTC')))->format('Y-m-d');
     }
 
     /**

@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Entity;
 use App\Entity\Task;
 use App\Tests\Unit\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversMethod(Task::class, 'isOverdue')]
 #[CoversMethod(Task::class, 'getOverdueDays')]
@@ -436,5 +437,38 @@ class TaskOverdueTest extends UnitTestCase
 
         $this->assertEquals(Task::OVERDUE_SEVERITY_MEDIUM, $taskSevenDays->getOverdueSeverity());
         $this->assertEquals(Task::OVERDUE_SEVERITY_HIGH, $taskEightDays->getOverdueSeverity());
+    }
+
+    /**
+     * Issue #125: due dates are calendar dates. Comparing them as instants made a task due
+     * today overdue for owners west of UTC.
+     */
+    #[DataProvider('timezoneProvider')]
+    public function testIssue125DueDateIsComparedAsCalendarDate(string $timezone): void
+    {
+        $user = $this->createUserWithId('user-tz');
+        $user->setSettings(['timezone' => $timezone]);
+        $localToday = new \DateTimeImmutable('today', new \DateTimeZone($timezone));
+
+        // Doctrine hydrates date columns as midnight in the server timezone (UTC)
+        $task = $this->createTaskWithId('task-tz', $user);
+        $task->setDueDate(new \DateTimeImmutable($localToday->format('Y-m-d')));
+        $this->assertFalse($task->isOverdue());
+        $this->assertNull($task->getOverdueDays());
+
+        $task->setDueDate(new \DateTimeImmutable($localToday->modify('-1 day')->format('Y-m-d')));
+        $this->assertTrue($task->isOverdue());
+        $this->assertSame(1, $task->getOverdueDays());
+    }
+
+    /**
+     * @return iterable<array{string}>
+     */
+    public static function timezoneProvider(): iterable
+    {
+        yield ['Pacific/Pago_Pago'];
+        yield ['America/Los_Angeles'];
+        yield ['UTC'];
+        yield ['Pacific/Kiritimati'];
     }
 }

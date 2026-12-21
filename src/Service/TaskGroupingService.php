@@ -83,14 +83,14 @@ final class TaskGroupingService
                 continue;
             }
 
-            // Normalize to date only for comparison
-            $dueDateOnly = $dueDate->setTime(0, 0, 0);
+            // Issue #125: a due date is a calendar date, so read it in the user's timezone
+            $dueDateOnly = new \DateTimeImmutable($dueDate->format('Y-m-d'), $timezone);
 
             if ($dueDateOnly < $today) {
                 $groups[self::GROUP_OVERDUE][] = $task;
-            } elseif ($dueDateOnly->format('Y-m-d') === $today->format('Y-m-d')) {
+            } elseif ($dueDateOnly == $today) {
                 $groups[self::GROUP_TODAY][] = $task;
-            } elseif ($dueDateOnly->format('Y-m-d') === $tomorrow->format('Y-m-d')) {
+            } elseif ($dueDateOnly == $tomorrow) {
                 $groups[self::GROUP_TOMORROW][] = $task;
             } elseif ($dueDateOnly >= $thisWeekStart && $dueDateOnly <= $thisWeekEnd) {
                 $groups[self::GROUP_THIS_WEEK][] = $task;

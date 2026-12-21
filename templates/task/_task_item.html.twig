@@ -148,14 +148,14 @@
                             aria-haspopup="true"
                             :aria-expanded="dueDateDropdownOpen"
                             class="inline-flex items-center gap-1 text-xs cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700 rounded px-1.5 py-0.5 -mx-1.5 transition-colors"
-                            :class="dueDate && new Date(dueDate + 'T23:59:59') < new Date() && status !== 'completed' ? 'text-red-600 dark:text-red-400' : (dueDate === new Date().toISOString().slice(0, 10) && status !== 'completed' ? 'text-yellow-600 dark:text-yellow-500' : 'text-gray-500 dark:text-gray-400')"
+                            :class="dueDate && new Date(dueDate + 'T23:59:59') < new Date() && status !== 'completed' ? 'text-red-600 dark:text-red-400' : (dueDate === localDate() && status !== 'completed' ? 'text-yellow-600 dark:text-yellow-500' : 'text-gray-500 dark:text-gray-400')"
                             :title="dueDate ? 'Due: ' + dueDate + ' - Click to change' : 'Set due date'">
                         <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                         </svg>
                         <template x-if="dueDate">
                             <span>
-                                <template x-if="!(dueDate === new Date().toISOString().slice(0, 10) && !(new Date(dueDate + 'T23:59:59') < new Date()) && status !== 'completed')">
+                                <template x-if="!(dueDate === localDate() && !(new Date(dueDate + 'T23:59:59') < new Date()) && status !== 'completed')">
                                     <span>
                                         <span x-text="new Date(dueDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })"></span>
                                         <template x-if="dueTime">
@@ -166,7 +166,7 @@
                                         </template>
                                     </span>
                                 </template>
-                                <template x-if="dueDate === new Date().toISOString().slice(0, 10) && !(new Date(dueDate + 'T23:59:59') < new Date()) && status !== 'completed'">
+                                <template x-if="dueDate === localDate() && !(new Date(dueDate + 'T23:59:59') < new Date()) && status !== 'completed'">
                                     <span class="font-medium text-yellow-600 dark:text-yellow-500">Due Today<template x-if="dueTime"><span class="font-normal" x-text="' at ' + new Date('2000-01-01T' + dueTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })"></span></template></span>
                                 </template>
                             </span>

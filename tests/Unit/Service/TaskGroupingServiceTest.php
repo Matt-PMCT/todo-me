@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Service\TaskGroupingService;
 use App\Tests\Unit\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversMethod;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 #[CoversMethod(TaskGroupingService::class, 'groupByTimePeriod')]
 class TaskGroupingServiceTest extends UnitTestCase
@@ -431,5 +432,37 @@ class TaskGroupingServiceTest extends UnitTestCase
         $task->setDueDate($dueDate);
 
         return $task;
+    }
+
+    /**
+     * Issue #125: due dates are calendar dates, so every boundary must hold west of UTC too.
+     */
+    #[DataProvider('pacificGroupProvider')]
+    public function testIssue125GroupsByCalendarDateWestOfUtc(string $dueDate, string $expectedGroup): void
+    {
+        // Wednesday March 4, 10:00 Pacific, with weeks starting on Sunday
+        $referenceTime = new \DateTimeImmutable('2026-03-04 18:00:00', new \DateTimeZone('UTC'));
+        $this->user->setSettings(['timezone' => 'America/Los_Angeles', 'start_of_week' => 0]);
+
+        $task = $this->createTaskWithId('task-1', $this->user);
+        $task->setDueDate(new \DateTimeImmutable($dueDate));
+
+        $this->assertSame([$expectedGroup], array_keys(
+            $this->service->groupByTimePeriod([$task], $this->user, $referenceTime)
+        ));
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function pacificGroupProvider(): iterable
+    {
+        yield 'yesterday' => ['2026-03-03', TaskGroupingService::GROUP_OVERDUE];
+        yield 'today' => ['2026-03-04', TaskGroupingService::GROUP_TODAY];
+        yield 'tomorrow' => ['2026-03-05', TaskGroupingService::GROUP_TOMORROW];
+        yield 'last day of this week' => ['2026-03-07', TaskGroupingService::GROUP_THIS_WEEK];
+        yield 'first day of next week' => ['2026-03-08', TaskGroupingService::GROUP_NEXT_WEEK];
+        yield 'last day of next week' => ['2026-03-14', TaskGroupingService::GROUP_NEXT_WEEK];
+        yield 'after next week' => ['2026-03-15', TaskGroupingService::GROUP_LATER];
     }
 }

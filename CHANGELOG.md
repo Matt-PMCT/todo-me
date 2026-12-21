@@ -36,6 +36,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The remote MCP server requires the caller's own API token
 
 ### Fixed
+- Due dates follow the user's calendar everywhere (Issues #123, #125): tasks due today no longer show as overdue west of UTC, "Due Today" and the quick date buttons no longer jump a day in the evening, and reminders use each user's date, timezone and due time
+- Recurring tasks: "every!" rules count from the user's completion date, "until March 1" no longer moves to next year when completed late, changing a rule removes its old end date, and the next task keeps its due time
 - TOTP secrets now encrypted at rest using AES-256-GCM (Issue #54)
 - Task status changes now use AJAX without page refresh (Issue #59)
 - Project edit functionality via modal dialog (Issue #46)
