@@ -175,6 +175,20 @@
                                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">A descriptive name to identify this token</p>
                             </div>
 
+                            {# Permissions #}
+                            <div>
+                                <label for="token-permissions" class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-100">Permissions</label>
+                                <select id="token-permissions"
+                                        x-model="newToken.permissions"
+                                        class="mt-2 block w-full rounded-md border-0 py-2 pl-3 pr-10 text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 ring-1 ring-inset ring-gray-300 dark:ring-gray-600 focus:ring-2 focus:ring-teal-600 dark:focus:ring-teal-400 sm:text-sm sm:leading-6">
+                                    <option value="read,write,delete">Tasks: read, write and delete</option>
+                                    <option value="read,write">Tasks: read and write, no delete</option>
+                                    <option value="read">Tasks: read only</option>
+                                    <option value="*">Full account access</option>
+                                </select>
+                                <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">Only full account access can change your password, settings or tokens</p>
+                            </div>
+
                             {# Expiration #}
                             <div>
                                 <label for="token-expires" class="block text-sm font-medium leading-6 text-gray-900 dark:text-gray-100">Expiration (Optional)</label>
@@ -281,6 +295,7 @@ function apiTokensManager() {
         copied: false,
         newToken: {
             name: '',
+            permissions: 'read,write,delete',
             expiresAt: ''
         },
 
@@ -325,14 +340,14 @@ function apiTokensManager() {
             this.createdToken = null;
             this.createError = null;
             this.copied = false;
-            this.newToken = { name: '', expiresAt: '' };
+            this.newToken = { name: '', permissions: 'read,write,delete', expiresAt: '' };
         },
 
         closeCreateModal() {
             this.showCreateModal = false;
             this.createdToken = null;
             this.createError = null;
-            this.newToken = { name: '', expiresAt: '' };
+            this.newToken = { name: '', permissions: 'read,write,delete', expiresAt: '' };
         },
 
         async createToken() {
@@ -346,7 +361,8 @@ function apiTokensManager() {
 
             try {
                 const body = {
-                    name: this.newToken.name.trim()
+                    name: this.newToken.name.trim(),
+                    scopes: this.newToken.permissions.split(',')
                 };
 
                 if (this.newToken.expiresAt) {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\DTO;
 
+use App\Entity\ApiToken;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -24,6 +25,8 @@ final class CreateApiTokenRequest
          *
          * @var string[]|null
          */
+        #[Assert\Count(min: 1, minMessage: 'At least one scope is required')]
+        #[Assert\Choice(choices: ApiToken::SCOPES, multiple: true, multipleMessage: 'Invalid scope. Must be *, read, write, or delete')]
         public readonly ?array $scopes = null,
 
         /**
@@ -56,7 +59,7 @@ final class CreateApiTokenRequest
      */
     public function getScopes(): array
     {
-        return $this->scopes ?? ['*'];
+        return $this->scopes ?? [ApiToken::SCOPE_ALL];
     }
 
     /**

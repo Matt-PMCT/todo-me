@@ -35,6 +35,21 @@ The API uses token-based authentication with two supported methods:
 4. **Refresh**: Expired tokens can be refreshed within 7 days
 5. **Revocation**: Tokens can be explicitly revoked via `/api/v1/auth/revoke`
 
+### Named API Tokens and Scopes
+
+Named tokens (`tm_` prefix, created in Settings > API Tokens) are for integrations such as the MCP server. They last until their expiration date, if one is set, or until revoked. Scopes limit what they can do:
+
+| Scope | Allows |
+|-------|--------|
+| `read` | Read todo data (tasks, projects, tags, saved filters, search) |
+| `write` | Create and update todo data, including undo |
+| `delete` | Delete todo data, and batch operations |
+| `*` | Everything, including account settings, password, tokens and export |
+
+A request outside the token's scopes gets a 403 with code `PERMISSION_DENIED`. Anything that is not todo data needs `*`. The mapping is in `src/Security/ApiTokenScopeMap.php`.
+
+API requests never create a login session, so a revoked token stops working immediately.
+
 ### Web UI Authentication (Session-Based)
 
 For requests originating from the web browser interface, the application uses session-based authentication instead of API tokens:

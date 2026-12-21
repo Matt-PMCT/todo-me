@@ -21,7 +21,9 @@ security:
         # API firewall - supports both session-based (web UI) and token-based (external API) auth
         api:
             pattern: ^/api/
-            stateless: false  # Allow session for browser requests
+            # Never store API logins in the session: the cookie would outlive a revoked token and skip
+            # CSRF checks. SessionApiAuthenticator reads the web login from the session itself.
+            stateless: true
             lazy: true
             provider: app_user_provider
             custom_authenticators:

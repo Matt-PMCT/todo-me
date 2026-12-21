@@ -16,6 +16,13 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\HasLifecycleCallbacks]
 class ApiToken implements UserOwnedInterface
 {
+    public const SCOPE_ALL = '*';
+    public const SCOPE_READ = 'read';
+    public const SCOPE_WRITE = 'write';
+    public const SCOPE_DELETE = 'delete';
+
+    public const SCOPES = [self::SCOPE_ALL, self::SCOPE_READ, self::SCOPE_WRITE, self::SCOPE_DELETE];
+
     #[ORM\Id]
     #[ORM\Column(type: 'guid')]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
@@ -36,7 +43,7 @@ class ApiToken implements UserOwnedInterface
     private string $tokenPrefix;
 
     #[ORM\Column(type: Types::JSON)]
-    private array $scopes = ['*'];
+    private array $scopes = [self::SCOPE_ALL];
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true, name: 'expires_at')]
     private ?\DateTimeImmutable $expiresAt = null;
@@ -185,7 +192,7 @@ class ApiToken implements UserOwnedInterface
     public function hasScope(string $scope): bool
     {
         // Wildcard scope grants all permissions
-        if (in_array('*', $this->scopes, true)) {
+        if (in_array(self::SCOPE_ALL, $this->scopes, true)) {
             return true;
         }
 

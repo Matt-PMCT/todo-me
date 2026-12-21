@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Security;
 
+use App\Entity\ApiToken;
 use App\Interface\ApiLoggerInterface;
 use App\Interface\ApiTokenServiceInterface;
 use App\Interface\UserServiceInterface;
@@ -36,6 +37,7 @@ final class ApiTokenAuthenticator extends AbstractAuthenticator implements Authe
     private const BEARER_PREFIX = 'Bearer ';
     private const API_KEY_HEADER = 'X-API-Key';
     private const NAMED_TOKEN_PREFIX = 'tm_';
+    private const NAMED_TOKEN_ATTRIBUTE = '_api_token';
 
     /**
      * Generic authentication error message to prevent token enumeration.
@@ -103,6 +105,7 @@ final class ApiTokenAuthenticator extends AbstractAuthenticator implements Authe
                     $apiToken = $this->apiTokenService->findValidToken($token);
 
                     if ($apiToken !== null) {
+                        $request->attributes->set(self::NAMED_TOKEN_ATTRIBUTE, $apiToken);
                         $this->apiTokenService->updateLastUsed($apiToken);
 
                         $this->apiLogger->logInfo('User authenticated via named API token', [
@@ -164,8 +167,25 @@ final class ApiTokenAuthenticator extends AbstractAuthenticator implements Authe
      */
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response
     {
-        // Return null to let the request continue
-        return null;
+        $apiToken = $request->attributes->get(self::NAMED_TOKEN_ATTRIBUTE);
+
+        if (!$apiToken instanceof ApiToken
+            || ApiTokenScopeMap::isAllowed($apiToken, $request->getMethod(), $request->getPathInfo())
+        ) {
+            return null;
+        }
+
+        $this->apiLogger->logWarning('API token lacks the required scope', [
+            'method' => $request->getMethod(),
+            'uri' => $request->getRequestUri(),
+            'token_id' => $apiToken->getId(),
+        ]);
+
+        return $this->errorResponse(
+            'PERMISSION_DENIED',
+            'This API token does not have permission for this operation.',
+            Response::HTTP_FORBIDDEN
+        );
     }
 
     /**
@@ -179,19 +199,11 @@ final class ApiTokenAuthenticator extends AbstractAuthenticator implements Authe
             'reason' => $exception->getMessage(),
         ]);
 
-        $data = [
-            'success' => false,
-            'data' => null,
-            'error' => [
-                'code' => 'AUTHENTICATION_FAILED',
-                'message' => strtr($exception->getMessageKey(), $exception->getMessageData()),
-            ],
-            'meta' => [
-                'timestamp' => (new \DateTimeImmutable())->format(\DateTimeInterface::RFC3339_EXTENDED),
-            ],
-        ];
-
-        return new JsonResponse($data, Response::HTTP_UNAUTHORIZED);
+        return $this->errorResponse(
+            'AUTHENTICATION_FAILED',
+            strtr($exception->getMessageKey(), $exception->getMessageData()),
+            Response::HTTP_UNAUTHORIZED
+        );
     }
 
     /**
@@ -218,19 +230,26 @@ final class ApiTokenAuthenticator extends AbstractAuthenticator implements Authe
      */
     public function start(Request $request, ?AuthenticationException $authException = null): Response
     {
-        $data = [
+        return $this->errorResponse(
+            'AUTHENTICATION_REQUIRED',
+            'Authentication required. Please provide a valid API token.',
+            Response::HTTP_UNAUTHORIZED
+        );
+    }
+
+    private function errorResponse(string $code, string $message, int $status): JsonResponse
+    {
+        return new JsonResponse([
             'success' => false,
             'data' => null,
             'error' => [
-                'code' => 'AUTHENTICATION_REQUIRED',
-                'message' => 'Authentication required. Please provide a valid API token.',
+                'code' => $code,
+                'message' => $message,
             ],
             'meta' => [
                 'timestamp' => (new \DateTimeImmutable())->format(\DateTimeInterface::RFC3339_EXTENDED),
             ],
-        ];
-
-        return new JsonResponse($data, Response::HTTP_UNAUTHORIZED);
+        ], $status);
     }
 
     /**
