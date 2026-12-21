@@ -96,7 +96,7 @@ final class ApiTokenController extends AbstractController
                         items: new OA\Items(type: 'string'),
                         nullable: true,
                         example: ['*'],
-                        description: 'Token scopes (null or omitted means all access)'
+                        description: 'Any of read, write, delete, or * for full access (null or omitted means *)'
                     ),
                     new OA\Property(
                         property: 'expiresAt',

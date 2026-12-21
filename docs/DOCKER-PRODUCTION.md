@@ -30,77 +30,66 @@ The application uses Docker Compose with two configuration files:
 
 ### Redis Authentication
 
-In production, Redis requires password authentication:
+In production, Redis requires a password. It is set in `docker/.env` and must also be in the app's Redis addresses (see below).
+
+## First Deployment
+
+### 1. Create the configuration files
+
+Run as the user that will own and deploy the app, not root.
 
 ```bash
-# Set the Redis password in your environment
-export REDIS_PASSWORD="your-secure-password"
+git clone https://github.com/Matt-PMCT/todo-me.git ~/todo-me && cd ~/todo-me
+cp docker/.env.docker.example docker/.env.docker   # must exist; its values are overridden by docker/.env
 ```
 
-Update your application's Redis connection string:
-```
-REDIS_URL="redis://:${REDIS_PASSWORD}@redis:6379"
-```
-
-## Deployment Steps
-
-### 1. Prepare Environment Variables
-
-Create a `.env.docker` file in the `docker/` directory with production values:
+`docker/.env` is read by Docker Compose:
 
 ```bash
-# Database
-POSTGRES_DB=todo_db
-POSTGRES_USER=todo_user
-POSTGRES_PASSWORD=<strong-password>
+POSTGRES_PASSWORD=<database-password>
+REDIS_PASSWORD=<redis-password>
+WEB_BIND=127.0.0.1    # only a reverse proxy on this machine can reach port 8083; 0.0.0.0 = whole network
+```
 
-# Redis
-REDIS_PASSWORD=<strong-password>
+`.env.local` is read by the app. Repeat the same passwords here. Letters and digits are safest, because other characters must be URL-encoded:
 
-# Application
+```bash
 APP_ENV=prod
-APP_SECRET=<generated-secret>
+APP_SECRET=<output of: openssl rand -hex 32>
+APP_URL=https://your-domain.com
+DATABASE_URL="postgresql://todo_user:<database-password>@db:5432/todo_db?serverVersion=15&charset=utf8"
+REDIS_URL="redis://:<redis-password>@redis:6379"
+MESSENGER_TRANSPORT_DSN=redis://:<redis-password>@redis:6379/messages
 CORS_ALLOW_ORIGIN='^https://your-domain\.com$'
 ```
 
-### 2. Start Services
+Then protect both files: `chmod 600 docker/.env .env.local`.
+
+### 2. Deploy
 
 ```bash
-cd docker/
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+./scripts/deploy/update-web.sh --no-backup
 ```
 
-### 3. Verify Health
+`--no-backup` is only for this first run, when there is no database to back up yet. The script builds and starts the containers, installs dependencies, runs migrations, compiles assets and warms the cache.
+
+### 3. Check it
 
 ```bash
-# Check all services are healthy
-docker-compose ps
-
-# Check individual health
-docker inspect --format='{{.State.Health.Status}}' todo-postgres
-docker inspect --format='{{.State.Health.Status}}' todo-redis
+curl http://localhost:8083/api/v1/health
 ```
 
-### 4. Run Migrations
+Then set up [HTTPS](SSL-SETUP.md) and [daily backups](#backups).
+
+## Updating
+
+Read [UPGRADING.md](../UPGRADING.md), then run:
 
 ```bash
-docker-compose exec php php bin/console doctrine:migrations:migrate --no-interaction
+./scripts/deploy/update-web.sh
 ```
 
-### 5. Compile Assets
-
-**CRITICAL:** This step is mandatory after any deployment. The app uses Symfony AssetMapper with ES modules. Skipping this after adding or changing JS files will cause the entire frontend to break (Alpine.js won't initialize).
-
-```bash
-docker-compose exec php php bin/console asset-map:compile --env=prod
-```
-
-### 6. Clear and Warm Cache
-
-```bash
-docker-compose exec php php bin/console cache:clear --env=prod
-docker-compose exec php php bin/console cache:warmup --env=prod
-```
+Don't update by hand with only `git pull`: skipping the asset step breaks the web UI.
 
 ## Resource Limits
 
@@ -181,24 +170,24 @@ If the application can't connect to PostgreSQL:
 
 1. Verify PostgreSQL is healthy:
    ```bash
-   docker-compose exec db pg_isready -U todo_user
+   docker compose exec db pg_isready -U todo_user
    ```
 
 2. Check environment variables:
    ```bash
-   docker-compose exec php printenv | grep DATABASE
+   docker compose exec php printenv | grep DATABASE
    ```
 
 ### Redis Connection Issues
 
 1. Verify Redis is healthy:
    ```bash
-   docker-compose exec redis redis-cli ping
+   docker compose exec redis redis-cli ping
    ```
 
 2. In production, include password:
    ```bash
-   docker-compose exec redis redis-cli -a "${REDIS_PASSWORD}" ping
+   docker compose exec redis redis-cli -a "${REDIS_PASSWORD}" ping
    ```
 
 ### Memory Issues

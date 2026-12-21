@@ -50,6 +50,8 @@ The script only reports; it never deploys.
 
 **Backups:** `scripts/backup.sh` dumps PostgreSQL to `backups/` (30 days kept) before every deploy and daily from the deploy user's crontab; `scripts/restore.sh <timestamp>` restores one. See `docs/DOCKER-PRODUCTION.md` (Backups).
 
+**Upgrade notes:** a change that existing installations must act on (config, tokens, scripts, removed behaviour) also goes in `UPGRADING.md`.
+
 ### Testing
 
 **IMPORTANT:** Tests MUST be run inside the Docker PHP container. The database and Redis services are only accessible from within the Docker network.

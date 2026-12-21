@@ -128,6 +128,35 @@ Change the authenticated user's password.
 
 ---
 
+### Named API Tokens
+
+Managing tokens needs a login token, a web session, or a named token with the `*` scope.
+
+```
+GET /users/me/tokens
+```
+Lists your tokens, without their values.
+
+```
+POST /users/me/tokens
+```
+
+**Request Body:**
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `name` | string | Yes | Up to 100 characters |
+| `scopes` | string[] | No | Any of `read`, `write`, `delete`, `*`. Defaults to `["*"]` (full access) |
+| `expiresAt` | string | No | ISO-8601 date and time. Never expires if omitted |
+
+**Response:** `201 Created`. `plainToken` is the token, and is only shown this once.
+
+```
+DELETE /users/me/tokens/{id}
+```
+Revokes a token immediately.
+
+---
+
 ### Forgot Password
 ```
 POST /auth/forgot-password

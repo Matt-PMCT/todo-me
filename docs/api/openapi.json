@@ -103,7 +103,7 @@
                                         "example": "My CI Token"
                                     },
                                     "scopes": {
-                                        "description": "Token scopes (null or omitted means all access)",
+                                        "description": "Any of read, write, delete, or * for full access (null or omitted means *)",
                                         "type": "array",
                                         "items": {
                                             "type": "string"
