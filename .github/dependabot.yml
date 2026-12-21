@@ -18,17 +18,15 @@ updates:
     open-pull-requests-limit: 5
     labels: [dependencies, Infrastructure]
     groups:
-      symfony:
-        patterns: ['symfony/*']
-        update-types: [minor, patch]
-      doctrine:
-        patterns: ['doctrine/*']
-        update-types: [minor, patch]
-      dev-tools:
-        dependency-type: development
+      # One PR for all minor/patch updates: separate PRs conflict in composer.lock, and each fails
+      # composer-audit on advisories that only the others fix. Majors still get their own PR.
+      composer:
+        patterns: ['*']
         update-types: [minor, patch]
     ignore:
       # Symfony 7.4 is the LTS line (composer.json pins extra.symfony.require 7.4.*); 8.x is a migration
+      # Dependabot doesn't apply that Flex pin to transitive packages; the `conflict` rules in
+      # composer.json do. Remove both when migrating to Symfony 8.
       - dependency-name: 'symfony/*'
         update-types: ['version-update:semver-major']
       # doctrine-bundle 3.x / ORM / DBAL majors need code changes alongside the Symfony 8 move
