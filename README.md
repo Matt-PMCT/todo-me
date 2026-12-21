@@ -156,7 +156,7 @@ All API endpoints return a consistent JSON structure:
 | `/api/v1/projects` | GET/POST | List/create projects |
 | `/api/v1/projects/{id}` | GET/PUT/DELETE | Manage project |
 | `/api/v1/search` | GET | Full-text search |
-| `/api/v1/batch` | POST | Batch operations |
+| `/api/v1/tasks/batch` | POST | Batch operations |
 | `/api/v1/parse` | POST | Parse natural language |
 
 ## MCP Server (AI Assistant Integration)
@@ -184,7 +184,7 @@ The MCP server lets AI assistants manage your tasks directly. It exposes 16 tool
 }
 ```
 
-For Docker deployment (remote transport) and full tool documentation, see [mcp-server/README.md](mcp-server/README.md) and [docs/MCP-SERVER-ARCHITECTURE.md](docs/MCP-SERVER-ARCHITECTURE.md).
+To connect claude.ai to your server, and for full tool documentation, see [mcp-server/README.md](mcp-server/README.md) and [docs/MCP-SERVER-ARCHITECTURE.md](docs/MCP-SERVER-ARCHITECTURE.md).
 
 ## Project Structure
 
@@ -284,7 +284,7 @@ See [docs/DOCKER-PRODUCTION.md](docs/DOCKER-PRODUCTION.md) for detailed producti
 - [ ] Configure CORS for your domain
 - [ ] Enable SSL/TLS
 - [ ] Set up monitoring
-- [ ] Configure backups
+- [ ] Schedule daily backups ([how](docs/DOCKER-PRODUCTION.md#backups))
 
 ## Configuration
 
@@ -303,7 +303,7 @@ See [docs/DOCKER-PRODUCTION.md](docs/DOCKER-PRODUCTION.md) for detailed producti
 ## Security
 
 - All passwords are hashed using bcrypt
-- API tokens expire after 48 hours (configurable)
+- Login tokens expire after 48 hours (configurable); named API tokens have scopes and an optional expiration date
 - Rate limiting on authentication endpoints
 - CORS protection
 - Multi-tenant data isolation

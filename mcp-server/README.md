@@ -65,7 +65,7 @@ Add to your Claude Desktop config (`~/Library/Application Support/Claude/claude_
       "command": "/path/to/your/mcp-server/.venv/bin/python",
       "args": ["-m", "todo_me_mcp"],
       "env": {
-        "TODO_API_URL": "https://pmct.work/todo-me",
+        "TODO_API_URL": "https://todo.example.com/todo-me",
         "TODO_API_KEY": "tm_your_token_here"
       }
     }
@@ -77,7 +77,7 @@ Add to your Claude Desktop config (`~/Library/Application Support/Claude/claude_
 
 ```bash
 claude mcp add --transport stdio --scope user \
-  --env TODO_API_URL=https://pmct.work/todo-me \
+  --env TODO_API_URL=https://todo.example.com/todo-me \
   --env TODO_API_KEY=tm_your_token_here \
   todo-me -- /path/to/your/mcp-server/.venv/bin/python -m todo_me_mcp
 ```
@@ -91,7 +91,7 @@ Or add to your project's `.mcp.json`:
       "command": "/path/to/your/mcp-server/.venv/bin/python",
       "args": ["-m", "todo_me_mcp"],
       "env": {
-        "TODO_API_URL": "https://pmct.work/todo-me",
+        "TODO_API_URL": "https://todo.example.com/todo-me",
         "TODO_API_KEY": "tm_your_token_here"
       }
     }
@@ -107,7 +107,7 @@ For remote access (e.g., claude.ai custom connectors), run with Docker on the se
 docker compose -f docker/docker-compose.yml up mcp -d
 ```
 
-The server listens on `127.0.0.1:8084`. Put it behind your HTTPS reverse proxy (see [section 6 of the architecture document](../docs/MCP-SERVER-ARCHITECTURE.md#6-nginx-configuration-remote-transport)).
+The server listens on `127.0.0.1:8084`. Put it behind your HTTPS reverse proxy (see [the Nginx configuration](../docs/MCP-SERVER-ARCHITECTURE.md#nginx-configuration)).
 
 #### Connect from claude.ai
 
@@ -154,4 +154,4 @@ pytest tests/ -v
 
 ## Architecture
 
-See [docs/MCP-SERVER-ARCHITECTURE.md](../docs/MCP-SERVER-ARCHITECTURE.md) for the full architecture document.
+See [docs/MCP-SERVER-ARCHITECTURE.md](../docs/MCP-SERVER-ARCHITECTURE.md) for how it works.

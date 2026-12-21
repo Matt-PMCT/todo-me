@@ -31,8 +31,8 @@ info:
     name: Todo-Me Support
 
 servers:
-  - url: https://pmct.work/todo-me/api/v1
-    description: Production
+  - url: https://todo.example.com/todo-me/api/v1
+    description: Your Todo-Me instance
 
 security:
   - bearerAuth: []

@@ -38,7 +38,7 @@ cd ~/todo-me && git pull && ./scripts/deploy/update-web.sh            # fast dep
 **Deploy modes:** the default uses the Docker layer cache (about a second when nothing in the Dockerfiles/build context changed, seconds for an MCP code change; a cold rebuild takes ~2+ minutes) and only recreates containers whose image/config changed; `composer install` runs only when `composer.json/lock` changed, `vendor/` is missing, or there were no new commits. It becomes a **full rebuild automatically** (`pull` + `build --pull --no-cache`) when the last full rebuild (recorded in `backups/.last-full-build`) is older than `FULL_REBUILD_DAYS` (default 14) or missing, so OS security fixes in cached layers are never more than that old. Run `--full` immediately after a security advisory or a red weekly security scan. `--quick` is for pure PHP/Twig/JS changes (the project is bind-mounted, no image needed).
 Set `APP_URL` in the server environment to have the script print your real URL at the end.
 
-**Fresh server / file ownership:** the project is bind-mounted into the PHP container and PHP-FPM workers run as the `www` user, whose uid/gid is baked in at build time (`WWW_UID`/`WWW_GID`, default 1000; `update-web.sh` sets them to the deploy user's uid/gid). Always deploy as the same non-root user that owns the checkout. `update-web.sh` creates `var/cache` and `var/log` and repairs ownership of `var/`, `vendor/` and build output on every run (idempotent), so a fresh clone works without manual `chown`. A 500 with "Permission denied" for `var/log` means the workers' uid doesn't match the owner of `var/`: run a full deploy. If you expose the MCP server remotely, the host reverse proxy also needs the `/todo-me/mcp/` location block from `docs/MCP-SERVER-ARCHITECTURE.md` (section 6).
+**Fresh server / file ownership:** the project is bind-mounted into the PHP container and PHP-FPM workers run as the `www` user, whose uid/gid is baked in at build time (`WWW_UID`/`WWW_GID`, default 1000; `update-web.sh` sets them to the deploy user's uid/gid). Always deploy as the same non-root user that owns the checkout. `update-web.sh` creates `var/cache` and `var/log` and repairs ownership of `var/`, `vendor/` and build output on every run (idempotent), so a fresh clone works without manual `chown`. A 500 with "Permission denied" for `var/log` means the workers' uid doesn't match the owner of `var/`: run a full deploy. If you expose the MCP server remotely, the host reverse proxy also needs the `/todo-me/mcp/` location block from `docs/MCP-SERVER-ARCHITECTURE.md` (Nginx Configuration).
 
 **Container hardening:** all services run with `no-new-privileges` and `cap_drop: [ALL]` (each adds back only what it needs, with the reason commented in `docker/docker-compose.yml`), and `mcp` runs as a non-root user. When adding a service or upgrading an image, start with no capabilities, read `docker logs` for "Operation not permitted", and add the minimum back; test on a fresh volume as well as an existing one, because entrypoints that chown data only fail on foreign-owned volumes. One-off privileged repairs (e.g. the ownership self-heal in `update-web.sh`) run in a throwaway `docker compose run --rm --no-deps --cap-add <CAP>` container rather than widening a running service's capabilities. Web port exposure is chosen once per server: the first interactive `update-web.sh` run asks whether port 8083 should be reachable from the LAN or only from this machine (reverse proxy on the same host) and saves `WEB_BIND` to `docker/.env` (gitignored); later deploys respect it, and non-interactive runs never change it. To change it later, edit `docker/.env` and run `docker compose -f docker/docker-compose.yml -f docker/docker-compose.prod.yml up -d web`. A multi-stage/runtime-only PHP image is deliberately not used: the PHP image doubles as the tooling image (`composer`, `bin/console`) that deploys run against the bind-mounted project.
 
@@ -47,6 +47,8 @@ Set `APP_URL` in the server environment to have the script print your real URL a
 0 8 * * 1 cd ~/todo-me && ./scripts/image-status.sh --check --quiet
 ```
 The script only reports; it never deploys.
+
+**Backups:** `scripts/backup.sh` dumps PostgreSQL to `backups/` (30 days kept) before every deploy and daily from the deploy user's crontab; `scripts/restore.sh <timestamp>` restores one. See `docs/DOCKER-PRODUCTION.md` (Backups).
 
 ### Testing
 
@@ -165,8 +167,12 @@ src/
 **External API:**
 - Token auth via `Authorization: Bearer` or `X-API-Key` header
 - Tokens stored as SHA256 hashes (never plaintext)
-- Token TTL: 48 hours (configurable via `API_TOKEN_TTL_HOURS`)
-- `ApiTokenAuthenticator` handles token validation
+- Login tokens: full access, 48-hour TTL (configurable via `API_TOKEN_TTL_HOURS`)
+- Named tokens (`tm_`): optional expiration, limited by scopes (`read`, `write`, `delete`, `*`). `ApiTokenScopeMap` maps each request to a scope; endpoints it doesn't list need `*`, so add new todo-data endpoints there
+- `ApiTokenAuthenticator` handles token validation and scopes
+- The `api` firewall is stateless: API logins are never stored in the session
+
+**MCP over HTTP:** callers send their own named token; there is no server-side key (`mcp-server/todo_me_mcp/auth.py`)
 
 **Dual Authenticator Flow:**
 1. `SessionApiAuthenticator` checks first (for web UI requests without token headers)
