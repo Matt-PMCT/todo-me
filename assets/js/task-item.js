@@ -2,6 +2,18 @@
  * Shared taskItem() Alpine.js component for inline task editing.
  * Used by _task_item.html.twig across all view pages (list, today, upcoming, etc.).
  */
+
+/**
+ * The local calendar date as YYYY-MM-DD, optionally some days ahead.
+ * Issue #125: toISOString() gives the UTC date, which is already tomorrow in the evening in the Americas.
+ */
+window.localDate = function (daysAhead = 0) {
+    const date = new Date();
+    date.setDate(date.getDate() + daysAhead);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
 document.addEventListener('alpine:init', () => {
     window.taskItem = function (taskId, initialStatus, initialPriority, initialDueDate, initialDueTime, initialProjectId, initialProjectName, initialProjectColor) {
         return {
@@ -179,16 +191,13 @@ document.addEventListener('alpine:init', () => {
             },
 
             getQuickDate(option) {
-                const today = new Date();
                 switch (option) {
                     case 'today':
-                        return today.toISOString().split('T')[0];
+                        return window.localDate();
                     case 'tomorrow':
-                        today.setDate(today.getDate() + 1);
-                        return today.toISOString().split('T')[0];
+                        return window.localDate(1);
                     case 'nextWeek':
-                        today.setDate(today.getDate() + 7);
-                        return today.toISOString().split('T')[0];
+                        return window.localDate(7);
                     default:
                         return '';
                 }

@@ -365,7 +365,7 @@ function quickAdd() {
         formatDate(dateStr) {
             if (!dateStr) return '';
             try {
-                const date = new Date(dateStr);
+                const date = new Date(dateStr + 'T00:00:00'); // local midnight, not UTC
                 return date.toLocaleDateString('en-US', {
                     month: 'short',
                     day: 'numeric',

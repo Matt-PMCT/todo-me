@@ -16,6 +16,8 @@ use Psr\Log\LoggerInterface;
  */
 final class ReminderSchedulerService
 {
+    private const MAX_DUE_SOON_HOURS = 48;
+
     public function __construct(
         private readonly TaskRepository $taskRepository,
         private readonly NotificationService $notificationService,
@@ -131,62 +133,59 @@ final class ReminderSchedulerService
     }
 
     /**
-     * Find tasks that are due soon based on user preferences.
+     * Find open tasks that may need a reminder.
      *
+     * Issue #125: "today" differs per owner, so this only narrows the search. The furthest
+     * timezone is 14 hours ahead of UTC; the exact check is done per task in the owner's timezone.
+     *
+     * @return Task[]
+     */
+    private function findOpenTasksDueBefore(string $latest): array
+    {
+        return $this->taskRepository->createQueryBuilder('t')
+            ->addSelect('o')
+            ->join('t.owner', 'o')
+            ->where('t.dueDate <= :latest')
+            ->andWhere('t.status != :completed')
+            ->setParameter('latest', new \DateTimeImmutable($latest))
+            ->setParameter('completed', Task::STATUS_COMPLETED)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * @return Task[]
      */
     private function findTasksDueSoon(): array
     {
-        // Find all incomplete tasks with a due date
-        $now = new \DateTimeImmutable();
-        $maxHours = 48; // Maximum look-ahead window
-
-        return $this->taskRepository->createQueryBuilder('t')
-            ->where('t.dueDate IS NOT NULL')
-            ->andWhere('t.status != :completed')
-            ->andWhere('t.dueDate >= :today')
-            ->andWhere('t.dueDate <= :maxDate')
-            ->setParameter('completed', Task::STATUS_COMPLETED)
-            ->setParameter('today', new \DateTimeImmutable('today'))
-            ->setParameter('maxDate', $now->modify("+{$maxHours} hours"))
-            ->getQuery()
-            ->getResult();
+        return array_filter(
+            $this->findOpenTasksDueBefore('+'.(self::MAX_DUE_SOON_HOURS + 14).' hours'),
+            static fn (Task $task) => !$task->isOverdue()
+        );
     }
 
     /**
-     * Find tasks that are due today.
-     *
      * @return Task[]
      */
     private function findTasksDueToday(): array
     {
-        $today = new \DateTimeImmutable('today');
-
-        return $this->taskRepository->createQueryBuilder('t')
-            ->where('t.dueDate = :today')
-            ->andWhere('t.status != :completed')
-            ->setParameter('today', $today)
-            ->setParameter('completed', Task::STATUS_COMPLETED)
-            ->getQuery()
-            ->getResult();
+        return array_filter(
+            $this->findOpenTasksDueBefore('+14 hours'),
+            fn (Task $task) => $task->getDueDate()?->format('Y-m-d') === $this->ownerNow($task)->format('Y-m-d')
+        );
     }
 
     /**
-     * Find all overdue tasks.
-     *
      * @return Task[]
      */
     private function findOverdueTasks(): array
     {
-        $today = new \DateTimeImmutable('today');
+        return array_filter($this->findOpenTasksDueBefore('+14 hours'), static fn (Task $task) => $task->isOverdue());
+    }
 
-        return $this->taskRepository->createQueryBuilder('t')
-            ->where('t.dueDate < :today')
-            ->andWhere('t.status != :completed')
-            ->setParameter('today', $today)
-            ->setParameter('completed', Task::STATUS_COMPLETED)
-            ->getQuery()
-            ->getResult();
+    private function ownerNow(Task $task): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('now', new \DateTimeZone($task->getOwner()?->getTimezone() ?? 'UTC'));
     }
 
     /**
@@ -205,13 +204,14 @@ final class ReminderSchedulerService
             return false;
         }
 
-        // Check if task is within the user's due-soon window
-        $dueSoonHours = $owner->getDueSoonHours();
-        $dueDate = $task->getDueDate();
-        $now = new \DateTimeImmutable();
-        $dueSoonThreshold = $now->modify("+{$dueSoonHours} hours");
+        // Check if task is within the user's due-soon window (tasks without a time count from the start of the day)
+        $now = $this->ownerNow($task);
+        $dueAt = new \DateTimeImmutable(
+            $task->getDueDate()->format('Y-m-d').' '.($task->getDueTime()?->format('H:i') ?? '00:00'),
+            $now->getTimezone()
+        );
 
-        if ($dueDate > $dueSoonThreshold) {
+        if ($dueAt > $now->modify("+{$owner->getDueSoonHours()} hours")) {
             return false;
         }
 

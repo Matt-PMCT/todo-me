@@ -33,19 +33,19 @@ final class NextDateCalculator
     /**
      * Check if a next instance should be created based on the end date.
      *
-     * @param RecurrenceRule     $rule     The recurrence rule
-     * @param \DateTimeImmutable $nextDate The calculated next date
+     * @param \DateTimeImmutable|null $endDate  The last date an instance may be due
+     * @param \DateTimeImmutable      $nextDate The calculated next date
      *
      * @return bool True if a next instance should be created
      */
-    public function shouldCreateNextInstance(RecurrenceRule $rule, \DateTimeImmutable $nextDate): bool
+    public function shouldCreateNextInstance(?\DateTimeImmutable $endDate, \DateTimeImmutable $nextDate): bool
     {
-        if ($rule->endDate === null) {
+        if ($endDate === null) {
             return true;
         }
 
         // Compare dates only (ignore time)
-        return $nextDate->format('Y-m-d') <= $rule->endDate->format('Y-m-d');
+        return $nextDate->format('Y-m-d') <= $endDate->format('Y-m-d');
     }
 
     /**

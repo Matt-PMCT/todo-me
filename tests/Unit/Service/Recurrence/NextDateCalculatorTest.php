@@ -295,7 +295,7 @@ final class NextDateCalculatorTest extends TestCase
         );
         $nextDate = new \DateTimeImmutable('2099-12-31');
 
-        self::assertTrue($this->calculator->shouldCreateNextInstance($rule, $nextDate));
+        self::assertTrue($this->calculator->shouldCreateNextInstance($rule->endDate, $nextDate));
     }
 
     public function testShouldCreateNextInstanceBeforeEndDate(): void
@@ -308,7 +308,7 @@ final class NextDateCalculatorTest extends TestCase
         );
         $nextDate = new \DateTimeImmutable('2026-06-15');
 
-        self::assertTrue($this->calculator->shouldCreateNextInstance($rule, $nextDate));
+        self::assertTrue($this->calculator->shouldCreateNextInstance($rule->endDate, $nextDate));
     }
 
     public function testShouldCreateNextInstanceOnEndDate(): void
@@ -321,7 +321,7 @@ final class NextDateCalculatorTest extends TestCase
         );
         $nextDate = new \DateTimeImmutable('2026-12-31');
 
-        self::assertTrue($this->calculator->shouldCreateNextInstance($rule, $nextDate));
+        self::assertTrue($this->calculator->shouldCreateNextInstance($rule->endDate, $nextDate));
     }
 
     public function testShouldNotCreateNextInstanceAfterEndDate(): void
@@ -334,7 +334,7 @@ final class NextDateCalculatorTest extends TestCase
         );
         $nextDate = new \DateTimeImmutable('2027-01-01');
 
-        self::assertFalse($this->calculator->shouldCreateNextInstance($rule, $nextDate));
+        self::assertFalse($this->calculator->shouldCreateNextInstance($rule->endDate, $nextDate));
     }
 
     // --- Absolute vs Relative Tests ---

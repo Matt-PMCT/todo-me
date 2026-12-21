@@ -50,13 +50,14 @@ final class RecurrenceRuleParser
     /**
      * Parse a recurrence rule string into a RecurrenceRule object.
      *
-     * @param string $rule The natural language rule
+     * @param string $rule     The natural language rule
+     * @param string $timezone The user's timezone, for end dates without a year ("until March 1")
      *
      * @return RecurrenceRule The parsed rule
      *
      * @throws InvalidRecurrenceException If the rule cannot be parsed
      */
-    public function parse(string $rule): RecurrenceRule
+    public function parse(string $rule, string $timezone = 'UTC'): RecurrenceRule
     {
         $originalText = trim($rule);
         if ($originalText === '') {
@@ -73,7 +74,7 @@ final class RecurrenceRuleParser
         }
 
         // Extract and remove end date
-        $endDate = $this->extractEndDate($normalizedRule);
+        $endDate = $this->extractEndDate($normalizedRule, $timezone);
         if ($endDate !== null) {
             $normalizedRule = preg_replace('/\s+until\s+.+$/i', '', $normalizedRule);
         }
@@ -348,7 +349,7 @@ final class RecurrenceRuleParser
      *
      * @throws InvalidRecurrenceException If date cannot be parsed
      */
-    private function extractEndDate(string $rule): ?\DateTimeImmutable
+    private function extractEndDate(string $rule, string $timezone): ?\DateTimeImmutable
     {
         if (!preg_match('/\buntil\s+(.+)$/i', $rule, $matches)) {
             return null;
@@ -358,6 +359,9 @@ final class RecurrenceRuleParser
 
         // Remove any time specification that might follow
         $dateStr = preg_replace('/\s+at\s+.+$/i', '', $dateStr);
+
+        // Issue #125: the user's calendar date
+        $today = new \DateTimeImmutable((new \DateTimeImmutable('now', new \DateTimeZone($timezone)))->format('Y-m-d'));
 
         // Try to parse the date
         try {
@@ -372,11 +376,11 @@ final class RecurrenceRuleParser
                 if (isset(self::MONTH_MAP[$monthName])) {
                     $month = self::MONTH_MAP[$monthName];
                     $day = (int) $matches[2];
-                    $year = isset($matches[3]) ? (int) $matches[3] : (int) date('Y');
+                    $year = isset($matches[3]) ? (int) $matches[3] : (int) $today->format('Y');
 
                     // If the date is in the past, assume next year
                     $date = new \DateTimeImmutable(sprintf('%04d-%02d-%02d', $year, $month, $day));
-                    if ($date < new \DateTimeImmutable('today') && !isset($matches[3])) {
+                    if ($date < $today && !isset($matches[3])) {
                         $date = $date->modify('+1 year');
                     }
 
@@ -390,10 +394,10 @@ final class RecurrenceRuleParser
                 $monthName = strtolower($matches[2]);
                 if (isset(self::MONTH_MAP[$monthName])) {
                     $month = self::MONTH_MAP[$monthName];
-                    $year = isset($matches[3]) ? (int) $matches[3] : (int) date('Y');
+                    $year = isset($matches[3]) ? (int) $matches[3] : (int) $today->format('Y');
 
                     $date = new \DateTimeImmutable(sprintf('%04d-%02d-%02d', $year, $month, $day));
-                    if ($date < new \DateTimeImmutable('today') && !isset($matches[3])) {
+                    if ($date < $today && !isset($matches[3])) {
                         $date = $date->modify('+1 year');
                     }
 
