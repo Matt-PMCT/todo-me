@@ -34,12 +34,12 @@ class TestUrlJoining:
         assert client._url("/api/v1/tasks") == "http://localhost:8083/api/v1/tasks"
 
     def test_base_url_with_path_prefix(self):
-        client = TodoApiClient("https://pmct.work/todo-me", lambda: "tk")
-        assert client._url("/api/v1/tasks") == "https://pmct.work/todo-me/api/v1/tasks"
+        client = TodoApiClient("https://todo.example.com/todo-me", lambda: "tk")
+        assert client._url("/api/v1/tasks") == "https://todo.example.com/todo-me/api/v1/tasks"
 
     def test_base_url_with_path_prefix_trailing_slash(self):
-        client = TodoApiClient("https://pmct.work/todo-me/", lambda: "tk")
-        assert client._url("/api/v1/tasks") == "https://pmct.work/todo-me/api/v1/tasks"
+        client = TodoApiClient("https://todo.example.com/todo-me/", lambda: "tk")
+        assert client._url("/api/v1/tasks") == "https://todo.example.com/todo-me/api/v1/tasks"
 
 
 # ---------------------------------------------------------------------------

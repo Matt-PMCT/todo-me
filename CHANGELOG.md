@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- MCP server with 16 tools, for local (stdio) and remote (HTTP) AI assistants including claude.ai (Issue #124)
+- API token scopes (`read`, `write`, `delete`, `*`) are enforced, with a permissions picker in Settings
+- Daily database backups kept for 30 days, and a restore that leaves the current database alone if the backup is bad
 - Task deadline time support via API (`dueTime` field in HH:MM format)
 - Time picker in task edit modal
 - Time-aware overdue detection (tasks due today with past time show as overdue)
@@ -27,6 +30,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - GDPR compliance features (data export, account deletion)
   - Security hardening documentation
   - Production deployment scripts
+
+### Security
+- API logins are no longer stored in the session, so a revoked token stops working immediately and CSRF checks can't be skipped
+- The remote MCP server requires the caller's own API token
 
 ### Fixed
 - TOTP secrets now encrypted at rest using AES-256-GCM (Issue #54)

@@ -230,27 +230,33 @@ Example Prometheus configuration:
       - todo-network
 ```
 
-## Backup Strategy
+## Backups
 
-### PostgreSQL Backups
+`scripts/backup.sh` writes the PostgreSQL database to `backups/postgres_<timestamp>.sql.gz` and deletes backups older than 30 days. It runs before every deploy. To also run it daily, add this to the deploy user's crontab (`crontab -e`):
 
-```bash
-# Create backup
-docker-compose exec db pg_dump -U todo_user todo_db > backup.sql
-
-# Restore from backup
-docker-compose exec -T db psql -U todo_user todo_db < backup.sql
+```
+15 7 * * * $HOME/todo-me/scripts/backup.sh >> $HOME/todo-me/backups/backup.log 2>&1
 ```
 
-### Redis Persistence
+Each run adds one line to `backups/backup.log`, starting `Backup OK` or `Backup FAILED` after the time.
 
-Redis is configured with AOF persistence (`appendonly yes`). Data is stored in the `redis_data` volume.
+Redis is not backed up. It only holds temporary data (sessions, undo tokens, caches), so the worst case is having to log in again.
 
-For backups:
+### Restoring
+
 ```bash
-docker-compose exec redis redis-cli BGSAVE
-docker cp todo-redis:/data/dump.rdb ./backup/
+./scripts/restore.sh                    # list backups
+./scripts/restore.sh 20260124_120000    # restore one
 ```
+
+The backup is loaded into a new database before anything is replaced, so a bad backup changes nothing. The previous database is kept as `todo_db_before_restore` until the next restore.
+
+### Keeping a copy elsewhere
+
+These backups are on the same server as the app, so they don't cover losing the server. When copying them off:
+
+- Backups contain personal data and aren't encrypted. Encrypt them or store them somewhere private.
+- Also keep a copy of the app's `APP_SECRET`, separately. Two-factor secrets are encrypted with it, so without it users with 2FA can't use their authenticator app after a restore on a new server.
 
 ## SSL/TLS Configuration
 
@@ -285,7 +291,7 @@ Before going live, verify:
 - [ ] CORS_ALLOW_ORIGIN is properly configured
 - [ ] Ports are not exposed to public network
 - [ ] Health checks are passing
-- [ ] Backups are configured
+- [ ] Daily backups are scheduled
 - [ ] SSL/TLS is enabled
 - [ ] Monitoring is set up
 - [ ] Log aggregation is configured

@@ -1,153 +1,58 @@
 #!/bin/bash
 #
-# Restore Script for todo-me
+# Restores the PostgreSQL database from a backup made by scripts/backup.sh.
 #
-# Restores PostgreSQL database and optionally Redis data from backups.
+# The backup is loaded into a new database first, so a bad backup changes nothing. The
+# database it replaces is kept as <name>_before_restore until the next restore.
 #
-# Usage: ./scripts/restore.sh <backup_timestamp>
-# Example: ./scripts/restore.sh 20260124_120000
-#
-# The script will look for:
-#   - backups/postgres_<timestamp>.sql.gz
-#   - backups/redis_<timestamp>.rdb.gz
+# Usage: ./scripts/restore.sh <timestamp>    (e.g. 20260124_120000; no argument lists backups)
 
-set -e
+set -euo pipefail
 
-# Configuration
-BACKUP_DIR="${BACKUP_DIR:-./backups}"
-DOCKER_COMPOSE="docker compose -f docker/docker-compose.yml"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+BACKUP_DIR="${BACKUP_DIR:-$PWD/backups}"
 
-# Colors
-RED='\033[0;31m'
-YELLOW='\033[1;33m'
-GREEN='\033[0;32m'
-NC='\033[0m'
-
-# Check arguments
-if [ -z "$1" ]; then
-    echo "Usage: $0 <backup_timestamp>"
-    echo ""
+if [ $# -eq 0 ]; then
+    echo "Usage: $0 <timestamp>"
     echo "Available backups:"
-    ls -1 "$BACKUP_DIR"/manifest_*.json 2>/dev/null | sed 's/.*manifest_/  /' | sed 's/.json//' || echo "  No backups found"
+    find "$BACKUP_DIR" -maxdepth 1 -name "postgres_*.sql.gz" -printf '%f\n' | sort -r | sed -E 's/postgres_(.*)\.sql\.gz/  \1/'
     exit 1
 fi
 
-TIMESTAMP="$1"
-POSTGRES_BACKUP="$BACKUP_DIR/postgres_${TIMESTAMP}.sql.gz"
-REDIS_BACKUP="$BACKUP_DIR/redis_${TIMESTAMP}.rdb.gz"
-MANIFEST="$BACKUP_DIR/manifest_${TIMESTAMP}.json"
+FILE="$BACKUP_DIR/postgres_$1.sql.gz"
+[ -f "$FILE" ] || { echo "Backup not found: $FILE" >&2; exit 1; }
 
-echo "=========================================="
-echo "todo-me Restore"
-echo "Restoring from: $TIMESTAMP"
-echo "=========================================="
+compose() { docker compose -f docker/docker-compose.yml "$@"; }
 
-# Verify backup files exist
-if [ ! -f "$POSTGRES_BACKUP" ]; then
-    echo -e "${RED}Error: PostgreSQL backup not found:${NC} $POSTGRES_BACKUP"
-    exit 1
-fi
+# Usage: sql <database> [psql options]; reads SQL from stdin and stops at the first error
+sql() { compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -qX -v ON_ERROR_STOP=1 -d "$@"' sh "$@"; }
 
-echo -e "${GREEN}Found PostgreSQL backup:${NC} $POSTGRES_BACKUP"
+DB=$(compose exec -T db sh -c 'echo "$POSTGRES_DB"' < /dev/null)
+NEW="${DB}_restoring"
+OLD="${DB}_before_restore"
 
-if [ -f "$REDIS_BACKUP" ]; then
-    echo -e "${GREEN}Found Redis backup:${NC} $REDIS_BACKUP"
-else
-    echo -e "${YELLOW}Redis backup not found, skipping Redis restore${NC}"
-fi
+read -r -p "Replace database '$DB' with the backup from $1? (yes/no): " CONFIRM
+[ "$CONFIRM" = "yes" ] || { echo "Restore cancelled"; exit 0; }
 
-if [ -f "$MANIFEST" ]; then
-    echo ""
-    echo "Backup manifest:"
-    cat "$MANIFEST"
-fi
+echo "Loading the backup..."
+sql postgres <<SQL
+DROP DATABASE IF EXISTS "$NEW";
+CREATE DATABASE "$NEW";
+SQL
+gunzip -c "$FILE" | sql "$NEW" --single-transaction > /dev/null
+sql "$NEW" -At <<< "SELECT 'Backup contains ' || (SELECT count(*) FROM users) || ' users and ' || (SELECT count(*) FROM tasks) || ' tasks';"
 
-# Confirm restore
-echo ""
-echo -e "${YELLOW}WARNING: This will overwrite the current database!${NC}"
-read -p "Are you sure you want to continue? (yes/no): " CONFIRM
+echo "Switching over..."
+sql postgres > /dev/null <<SQL
+DROP DATABASE IF EXISTS "$OLD";
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$DB';
+BEGIN;
+ALTER DATABASE "$DB" RENAME TO "$OLD";
+ALTER DATABASE "$NEW" RENAME TO "$DB";
+COMMIT;
+SQL
 
-if [ "$CONFIRM" != "yes" ]; then
-    echo "Restore cancelled"
-    exit 0
-fi
+# The backup may be older than the code
+compose exec -T php php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration < /dev/null
 
-# Restore PostgreSQL
-restore_postgres() {
-    echo ""
-    echo "Restoring PostgreSQL..."
-
-    # Drop existing connections
-    $DOCKER_COMPOSE exec -T db psql -U todo_user -d postgres -c "
-        SELECT pg_terminate_backend(pg_stat_activity.pid)
-        FROM pg_stat_activity
-        WHERE pg_stat_activity.datname = 'todo_db'
-        AND pid <> pg_backend_pid();
-    " 2>/dev/null || true
-
-    # Drop and recreate database
-    echo "Recreating database..."
-    $DOCKER_COMPOSE exec -T db psql -U todo_user -d postgres -c "DROP DATABASE IF EXISTS todo_db;"
-    $DOCKER_COMPOSE exec -T db psql -U todo_user -d postgres -c "CREATE DATABASE todo_db;"
-
-    # Restore from backup
-    echo "Restoring data..."
-    gunzip -c "$POSTGRES_BACKUP" | $DOCKER_COMPOSE exec -T db psql -U todo_user -d todo_db
-
-    echo -e "${GREEN}PostgreSQL restored successfully${NC}"
-}
-
-# Restore Redis
-restore_redis() {
-    if [ ! -f "$REDIS_BACKUP" ]; then
-        return
-    fi
-
-    echo ""
-    echo "Restoring Redis..."
-
-    # Stop Redis
-    $DOCKER_COMPOSE stop redis
-
-    # Copy backup file
-    gunzip -c "$REDIS_BACKUP" > /tmp/dump.rdb
-    $DOCKER_COMPOSE cp /tmp/dump.rdb redis:/data/dump.rdb
-    rm /tmp/dump.rdb
-
-    # Start Redis
-    $DOCKER_COMPOSE start redis
-
-    # Wait for Redis to load data
-    sleep 3
-
-    echo -e "${GREEN}Redis restored successfully${NC}"
-}
-
-# Clear application cache
-clear_cache() {
-    echo ""
-    echo "Clearing application cache..."
-
-    $DOCKER_COMPOSE exec -T php php bin/console cache:clear --no-warmup 2>/dev/null || true
-    $DOCKER_COMPOSE exec -T php php bin/console cache:warmup 2>/dev/null || true
-
-    echo "Cache cleared"
-}
-
-# Run restore
-restore_postgres
-restore_redis
-clear_cache
-
-echo ""
-echo "=========================================="
-echo -e "${GREEN}Restore completed successfully${NC}"
-echo "=========================================="
-
-# Verify
-echo ""
-echo "Verifying restore..."
-$DOCKER_COMPOSE exec -T db psql -U todo_user -d todo_db -c "SELECT COUNT(*) as task_count FROM task;" 2>/dev/null || echo "Could not verify task count"
-
-echo ""
-echo "Done. Please verify the application is working correctly."
+echo "Restore complete. The previous database is kept as '$OLD'."

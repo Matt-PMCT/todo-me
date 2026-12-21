@@ -16,35 +16,9 @@ todo-me provides a REST API designed for both human users and AI agents. The API
 
 ### Getting an API Token
 
-AI agents should use long-lived API tokens. Register or login to obtain a token:
+Create a named token in **Settings > API Tokens**. It starts with `tm_`, lasts until the expiration date you choose, and can be limited to reading, writing or deleting tasks. See [SECURITY.md](SECURITY.md#named-api-tokens-and-scopes).
 
-```bash
-# Register a new account for your agent
-curl -X POST https://your-domain.com/api/v1/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email": "agent@example.com", "password": "SecurePassword123"}'
-```
-
-Response:
-```json
-{
-  "success": true,
-  "data": {
-    "user": {"id": "uuid", "email": "agent@example.com"},
-    "token": "your-api-token",
-    "expiresAt": "2026-01-26T12:00:00+00:00"
-  }
-}
-```
-
-### Token Refresh
-
-Tokens expire after 48 hours. Refresh before expiration:
-
-```bash
-curl -X POST https://your-domain.com/api/v1/auth/refresh \
-  -H "Authorization: Bearer YOUR_EXPIRED_TOKEN"
-```
+Tokens from `/auth/register` and `/auth/token` are login tokens: they have full access and expire after 48 hours.
 
 ### Using the Token
 
@@ -103,7 +77,7 @@ To show users what will be created without actually creating it:
 curl -X POST https://your-domain.com/api/v1/parse \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"text": "Call dentist next Monday at 2pm"}'
+  -d '{"input": "Call dentist next Monday at 2pm"}'
 ```
 
 ### 3. Batch Operations
@@ -111,7 +85,7 @@ curl -X POST https://your-domain.com/api/v1/parse \
 For efficiency, use batch operations to update multiple tasks:
 
 ```bash
-curl -X POST https://your-domain.com/api/v1/batch \
+curl -X POST https://your-domain.com/api/v1/tasks/batch \
   -H "Authorization: Bearer YOUR_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
@@ -156,8 +130,10 @@ curl -X DELETE "https://your-domain.com/api/v1/tasks/uuid" \
 # Response includes undoToken
 
 # Undo if needed
-curl -X POST "https://your-domain.com/api/v1/undo/UNDO_TOKEN" \
-  -H "Authorization: Bearer YOUR_TOKEN"
+curl -X POST "https://your-domain.com/api/v1/undo" \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"token": "UNDO_TOKEN"}'
 ```
 
 ## Best Practices
@@ -181,7 +157,8 @@ All errors return a consistent format:
 Common error codes:
 - `VALIDATION_ERROR` - Invalid input data
 - `NOT_FOUND` - Resource doesn't exist
-- `UNAUTHORIZED` - Invalid or expired token
+- `AUTHENTICATION_FAILED` - Invalid or expired token
+- `PERMISSION_DENIED` - The token's scopes don't cover this operation
 - `RATE_LIMIT_EXCEEDED` - Too many requests
 
 ### 2. Use Pagination
@@ -197,14 +174,12 @@ Response includes pagination meta:
 ```json
 {
   "data": {
-    "tasks": [...],
-    "pagination": {
+    "items": [...],
+    "meta": {
+      "total": 150,
       "page": 1,
       "limit": 50,
-      "total": 150,
-      "totalPages": 3,
-      "hasNextPage": true,
-      "hasPreviousPage": false
+      "totalPages": 3
     }
   }
 }
@@ -239,9 +214,9 @@ curl -X PATCH "https://your-domain.com/api/v1/tasks/uuid" \
   -d '{"priority": 5}'
 ```
 
-## MCP Server Configuration
+## MCP Server
 
-For Claude Desktop and other MCP-compatible clients, see the example configuration in `docs/examples/mcp-config.json`.
+AI assistants that support MCP (Claude, Claude Code and others) can use the bundled MCP server instead of calling the API directly. See [mcp-server/README.md](../mcp-server/README.md).
 
 ## Example Implementations
 
