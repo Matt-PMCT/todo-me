@@ -3,7 +3,7 @@
 # todo-me API curl Examples
 #
 # Replace these variables with your actual values:
-API_URL="http://localhost:8080/api/v1"
+API_URL="http://localhost:8083/api/v1"
 API_TOKEN="your-api-token-here"
 
 # Helper function for authenticated requests

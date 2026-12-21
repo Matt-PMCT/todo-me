@@ -17,7 +17,7 @@ The application provides three health check endpoints:
 ### Full Health Check
 
 ```bash
-curl http://localhost:8080/api/v1/health
+curl http://localhost:8083/api/v1/health
 ```
 
 Response (healthy):
@@ -186,7 +186,7 @@ Example Prometheus scrape config:
 scrape_configs:
   - job_name: 'todo-me'
     static_configs:
-      - targets: ['localhost:8080']
+      - targets: ['localhost:8083']
     metrics_path: '/metrics'
 ```
 

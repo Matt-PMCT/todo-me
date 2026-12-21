@@ -39,8 +39,9 @@ All API errors follow a consistent format:
 |------|---------|-------|
 | `FORBIDDEN` | Access denied | Accessing another user's resource |
 | `NOT_OWNER` | You do not own this resource | Attempting to modify non-owned entity |
+| `PERMISSION_DENIED` | This API token does not have permission for this operation | The named token's scopes don't cover the request |
 
-**Resolution**: Ensure you're accessing your own resources.
+**Resolution**: Ensure you're accessing your own resources. For `PERMISSION_DENIED`, use a token with the [scope](../SECURITY.md#named-api-tokens-and-scopes) the request needs.
 
 ### Not Found Errors (404)
 

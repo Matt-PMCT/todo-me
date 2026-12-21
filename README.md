@@ -42,7 +42,7 @@ A self-hosted task management application with REST API and web UI, built with S
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/todo-me.git
+   git clone https://github.com/Matt-PMCT/todo-me.git
    cd todo-me
    ```
 
@@ -57,25 +57,32 @@ A self-hosted task management application with REST API and web UI, built with S
    # Copy the output to APP_SECRET in .env.local
    ```
 
-4. **Start the Docker containers**
+4. **Create the database settings**
+   ```bash
+   cp docker/.env.docker.example docker/.env.docker
+   echo "POSTGRES_PASSWORD=todo_password" > docker/.env
+   ```
+   `todo_password` matches the default `DATABASE_URL` in `.env` and is only suitable for local use. For a server, follow [docs/DOCKER-PRODUCTION.md](docs/DOCKER-PRODUCTION.md) instead.
+
+5. **Start the Docker containers**
    ```bash
    docker compose -f docker/docker-compose.yml up -d
    ```
 
-5. **Install dependencies**
+6. **Install dependencies**
    ```bash
    docker compose -f docker/docker-compose.yml exec -u 1000 -e HOME=/tmp php composer install
    ```
    The container drops root's permission to write host-owned files, so write commands (`composer install/update`, `composer cs-fix`) run as your host user (`-u 1000`, use your own uid if it differs).
 
-6. **Run database migrations**
+7. **Run database migrations**
    ```bash
    docker compose -f docker/docker-compose.yml exec php php bin/console doctrine:migrations:migrate --no-interaction
    ```
 
-7. **Access the application**
-   - Web UI: http://localhost:8080
-   - API: http://localhost:8080/api/v1
+8. **Access the application**
+   - Web UI: http://localhost:8083
+   - API: http://localhost:8083/api/v1
 
 ## API Documentation
 
@@ -88,34 +95,34 @@ The API supports two authentication methods:
 **Bearer Token (recommended)**
 ```bash
 curl -H "Authorization: Bearer YOUR_API_TOKEN" \
-  http://localhost:8080/api/v1/tasks
+  http://localhost:8083/api/v1/tasks
 ```
 
 **X-API-Key Header**
 ```bash
 curl -H "X-API-Key: YOUR_API_TOKEN" \
-  http://localhost:8080/api/v1/tasks
+  http://localhost:8083/api/v1/tasks
 ```
 
 ### Getting Started with the API
 
 1. **Register a new user**
    ```bash
-   curl -X POST http://localhost:8080/api/v1/auth/register \
+   curl -X POST http://localhost:8083/api/v1/auth/register \
      -H "Content-Type: application/json" \
      -d '{"email": "user@example.com", "password": "SecurePassword123"}'
    ```
 
 2. **Login to get a token**
    ```bash
-   curl -X POST http://localhost:8080/api/v1/auth/token \
+   curl -X POST http://localhost:8083/api/v1/auth/token \
      -H "Content-Type: application/json" \
      -d '{"email": "user@example.com", "password": "SecurePassword123"}'
    ```
 
 3. **Create a task**
    ```bash
-   curl -X POST http://localhost:8080/api/v1/tasks \
+   curl -X POST http://localhost:8083/api/v1/tasks \
      -H "Authorization: Bearer YOUR_TOKEN" \
      -H "Content-Type: application/json" \
      -d '{"title": "My first task", "priority": 3}'
@@ -274,7 +281,7 @@ php bin/console cache:warmup
 
 ## Production Deployment
 
-See [docs/DOCKER-PRODUCTION.md](docs/DOCKER-PRODUCTION.md) for detailed production deployment instructions.
+See [docs/DOCKER-PRODUCTION.md](docs/DOCKER-PRODUCTION.md) for detailed production deployment instructions, and [UPGRADING.md](UPGRADING.md) before updating an existing installation.
 
 ### Quick Production Checklist
 
