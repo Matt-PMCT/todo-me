@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Entity\User;
+use App\Service\ApiTokenService;
 use App\Tests\Functional\ApiTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -365,6 +368,110 @@ class ApiTokenApiTest extends ApiTestCase
             'DELETE',
             '/api/v1/users/me/tokens/00000000-0000-0000-0000-000000000000'
         );
+
+        $this->assertResponseStatusCode(Response::HTTP_UNAUTHORIZED, $response);
+    }
+
+    // ========================================
+    // Scope Tests
+    // ========================================
+
+    /**
+     * @param string[] $scopes
+     */
+    #[DataProvider('scopeProvider')]
+    public function testScopeIsEnforced(array $scopes, string $method, string $uri, bool $allowed): void
+    {
+        $user = $this->createUser('tokens-enforce@example.com', 'Password123');
+        $token = $this->createNamedToken($user, $scopes);
+
+        $response = $this->apiRequest($method, $uri, [], ['Authorization' => 'Bearer '.$token]);
+
+        if ($allowed) {
+            $this->assertNotSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
+        } else {
+            $this->assertResponseStatusCode(Response::HTTP_FORBIDDEN, $response);
+            $this->assertErrorCode($response, 'PERMISSION_DENIED');
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string[], string, string, bool}>
+     */
+    public static function scopeProvider(): iterable
+    {
+        $task = '/api/v1/tasks/00000000-0000-0000-0000-000000000000';
+        $todo = ['read', 'write', 'delete'];
+
+        yield 'read can list' => [['read'], 'GET', '/api/v1/tasks', true];
+        yield 'read can check itself' => [['read'], 'GET', '/api/v1/auth/me', true];
+        yield 'read cannot create' => [['read'], 'POST', '/api/v1/tasks', false];
+        yield 'read cannot delete' => [['read'], 'DELETE', $task, false];
+        yield 'write can create' => [['read', 'write'], 'POST', '/api/v1/tasks', true];
+        yield 'write can undo' => [['read', 'write'], 'POST', '/api/v1/undo', true];
+        yield 'write cannot delete' => [['read', 'write'], 'DELETE', $task, false];
+        yield 'write cannot batch' => [['read', 'write'], 'POST', '/api/v1/tasks/batch', false];
+        yield 'write cannot batch via encoded path' => [['read', 'write'], 'POST', '/api/v1/tasks/%62atch', false];
+        yield 'delete can delete' => [$todo, 'DELETE', $task, true];
+        yield 'delete can batch' => [$todo, 'POST', '/api/v1/tasks/batch', true];
+        yield 'todo scopes cannot create tokens' => [$todo, 'POST', '/api/v1/users/me/tokens', false];
+        yield 'todo scopes cannot change password' => [$todo, 'PATCH', '/api/v1/auth/me/password', false];
+        yield 'todo scopes cannot export' => [$todo, 'GET', '/api/v1/users/me/export', false];
+        yield 'todo scopes cannot delete account' => [$todo, 'DELETE', '/api/v1/users/me', false];
+        yield 'full access can create tokens' => [['*'], 'POST', '/api/v1/users/me/tokens', true];
+    }
+
+    public function testCreateTokenRejectsUnknownScope(): void
+    {
+        $user = $this->createUser('tokens-bad-scope@example.com', 'Password123');
+
+        foreach ([['admin'], []] as $scopes) {
+            $response = $this->authenticatedApiRequest(
+                $user,
+                'POST',
+                '/api/v1/users/me/tokens',
+                ['name' => 'Bad scopes', 'scopes' => $scopes]
+            );
+
+            $this->assertResponseStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY, $response);
+        }
+    }
+
+    /**
+     * @param string[] $scopes
+     */
+    private function createNamedToken(User $user, array $scopes): string
+    {
+        return static::getContainer()->get(ApiTokenService::class)->createToken($user, 'Test', $scopes)['plainToken'];
+    }
+
+    // ========================================
+    // Session Isolation Tests
+    // ========================================
+
+    public function testTokenRequestDoesNotLeaveAnAuthenticatedSession(): void
+    {
+        $user = $this->createUser('tokens-no-session@example.com', 'Password123');
+
+        $response = $this->authenticatedApiRequest($user, 'GET', '/api/v1/auth/me');
+        $this->assertResponseStatusCode(Response::HTTP_OK, $response);
+
+        // Same client, so any session cookie is sent, but without the token
+        $response = $this->apiRequest('GET', '/api/v1/auth/me');
+
+        $this->assertResponseStatusCode(Response::HTTP_UNAUTHORIZED, $response);
+    }
+
+    public function testSessionMutationWithoutCsrfFailsAfterEarlierApiRequest(): void
+    {
+        $user = $this->createUser('tokens-csrf@example.com', 'Password123');
+        $this->assertNotNull($this->client);
+        $this->client->loginUser($user);
+
+        $response = $this->apiRequest('GET', '/api/v1/auth/me');
+        $this->assertResponseStatusCode(Response::HTTP_OK, $response);
+
+        $response = $this->apiRequest('POST', '/api/v1/tasks', ['title' => 'No CSRF token']);
 
         $this->assertResponseStatusCode(Response::HTTP_UNAUTHORIZED, $response);
     }

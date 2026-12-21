@@ -6,3 +6,5 @@ controllers:
         path: ../src/Controller/
         namespace: App\Controller
     type: attribute
+    # The api firewall is stateless, but API requests from the web UI still read the session
+    stateless: false

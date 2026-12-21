@@ -18,6 +18,8 @@ or
 X-API-Key: YOUR_API_TOKEN
 ```
 
+Named tokens (`tm_` prefix) can be limited to the `read`, `write` and `delete` scopes. See [SECURITY.md](../SECURITY.md#named-api-tokens-and-scopes).
+
 ---
 
 ## Authentication Endpoints
