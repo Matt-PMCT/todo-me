@@ -101,20 +101,28 @@ Or add to your project's `.mcp.json`:
 
 ### Docker (Remote Transport)
 
-For remote access (e.g., claude.ai custom connectors), run with Docker on the server:
+For remote access (e.g., claude.ai custom connectors), run with Docker on the server. There is no server-side API key: every request must carry the caller's own API token, and anything else gets a 401.
 
 ```bash
 docker compose -f docker/docker-compose.yml up mcp -d
 ```
 
-The server listens on `127.0.0.1:8084` behind the Nginx reverse proxy at `https://pmct.work/todo-me/mcp/`.
+The server listens on `127.0.0.1:8084`. Put it behind your HTTPS reverse proxy (see [section 6 of the architecture document](../docs/MCP-SERVER-ARCHITECTURE.md#6-nginx-configuration-remote-transport)).
+
+#### Connect from claude.ai
+
+1. In Todo-Me, open **Settings > API Tokens** and create a token. The default permissions (read, write and delete tasks) are right for this. The connector works until the token expires, so pick a date about a year away.
+2. In claude.ai, add a custom connector with the URL `https://todo.example.com/todo-me/mcp/mcp` (your domain, and `/mcp` twice).
+3. Under authentication, add a request header named `authorization` with the value `Bearer tm_your_token_here`. Include the word `Bearer`.
+
+To replace a token, remove the connector and add it again. To cut off access, revoke the token in Todo-Me; that takes effect immediately.
 
 ## Environment Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `TODO_API_URL` | `http://localhost:8083` | Base URL to Todo-Me (include path prefix if any) |
-| `TODO_API_KEY` | *(empty)* | Named API token (`tm_` prefix) |
+| `TODO_API_KEY` | *(empty)* | Named API token (`tm_` prefix). Required for `stdio`, ignored for `http` |
 | `MCP_TRANSPORT` | `stdio` | Transport mode: `stdio` or `http` |
 | `MCP_HOST` | `127.0.0.1` | Bind address (http transport only) |
 | `MCP_PORT` | `8000` | Listen port (http transport only) |
@@ -126,6 +134,8 @@ Tool errors name the failure instead of surfacing raw exceptions:
 
 | Error | Likely cause |
 |-------|--------------|
+| HTTP 401 from the MCP server | Missing, expired or revoked token, or `Bearer ` left out of the header |
+| `Permission denied for this operation.` | The token's permissions don't cover it (e.g. delete) |
 | `Todo-Me API error (HTTP 5xx)` | App, nginx or reverse proxy is down or restarting; check the server |
 | `Todo-Me API redirected (HTTP 3xx) to ...` | `TODO_API_URL` has the wrong scheme, host or path prefix |
 | `Todo-Me API returned a non-JSON response ...` | `TODO_API_URL` points at something other than the API (login page, proxy page) |

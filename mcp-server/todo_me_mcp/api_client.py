@@ -1,6 +1,8 @@
 """Async HTTP client for the Todo-Me REST API."""
 
 import logging
+from collections.abc import Callable
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 
 import httpx
 
@@ -25,10 +27,12 @@ class TodoApiClient:
     error translation.
     """
 
-    def __init__(self, base_url: str, api_key: str):
+    def __init__(self, base_url: str, get_token: Callable[[], str]):
         self._base_url = base_url.rstrip("/")
+        self._get_token = get_token
+        # The client is shared between callers, so it must never keep cookies
         self._client = httpx.AsyncClient(
-            headers={"Authorization": f"Bearer {api_key}"},
+            cookies=CookieJar(DefaultCookiePolicy(allowed_domains=[])),
             timeout=30.0,
         )
 
@@ -48,8 +52,9 @@ class TodoApiClient:
         return await self._request("DELETE", path)
 
     async def _request(self, method: str, path: str, **kwargs) -> dict:
+        headers = {"Authorization": f"Bearer {self._get_token()}"}
         try:
-            response = await self._client.request(method, self._url(path), **kwargs)
+            response = await self._client.request(method, self._url(path), headers=headers, **kwargs)
         except httpx.TimeoutException as exc:
             logger.error("%s %s timed out: %r", method, path, exc)
             raise ApiError(f"{method} {path} timed out after {self._client.timeout.read:g}s.") from exc

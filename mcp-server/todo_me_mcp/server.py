@@ -1,16 +1,31 @@
 """FastMCP server with Todo-Me tools."""
 
+from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from .api_client import TodoApiClient
-from .config import MCP_HOST, MCP_PORT, TODO_API_KEY, TODO_API_URL
+from .auth import TodoTokenVerifier, caller_token
+from .config import MCP_HOST, MCP_PORT, MCP_TRANSPORT, TODO_API_KEY, TODO_API_URL
 
-mcp = FastMCP("todo-me", host=MCP_HOST, port=MCP_PORT)
-
-api = TodoApiClient(base_url=TODO_API_URL, api_key=TODO_API_KEY)
+if MCP_TRANSPORT == "http":
+    mcp = FastMCP(
+        "todo-me",
+        host=MCP_HOST,
+        port=MCP_PORT,
+        token_verifier=TodoTokenVerifier(TODO_API_URL),
+        # No resource_server_url: that would advertise an OAuth login, which Todo-Me doesn't have
+        auth=AuthSettings(issuer_url=TODO_API_URL, resource_server_url=None),
+        # A stateful session would keep using the token of the request that opened it
+        stateless_http=True,
+        json_response=True,
+    )
+    api = TodoApiClient(base_url=TODO_API_URL, get_token=caller_token)
+else:
+    mcp = FastMCP("todo-me")
+    api = TodoApiClient(base_url=TODO_API_URL, get_token=lambda: TODO_API_KEY)
 
 
 # ---------------------------------------------------------------------------

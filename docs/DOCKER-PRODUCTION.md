@@ -143,7 +143,7 @@ All services have health checks configured:
 - HTTP check on `http://localhost:8000/health`
 - Interval: 30 seconds
 - Retries: 3
-- Requires `docker/.env.mcp` with `TODO_API_KEY` (see `docker/.env.mcp.example`)
+- No server-side API key: every caller sends their own Todo-Me API token
 
 ## Secrets Management
 
