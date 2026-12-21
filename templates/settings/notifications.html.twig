@@ -108,7 +108,7 @@
                 <div class="flex items-center justify-between">
                     <div class="flex-1">
                         <label for="taskDueSoon" class="text-sm font-medium text-gray-900 dark:text-gray-100">Task due soon</label>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Get notified before a task is due</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Get an alert before a task that has a due time</p>
                     </div>
                     <button
                         type="button"
@@ -130,7 +130,7 @@
                 <div class="flex items-center justify-between">
                     <div class="flex-1">
                         <label for="taskOverdue" class="text-sm font-medium text-gray-900 dark:text-gray-100">Task overdue</label>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Get notified when a task becomes overdue</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Include overdue tasks in the daily summary</p>
                     </div>
                     <button
                         type="button"
@@ -152,7 +152,7 @@
                 <div class="flex items-center justify-between">
                     <div class="flex-1">
                         <label for="taskDueToday" class="text-sm font-medium text-gray-900 dark:text-gray-100">Task due today</label>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Get a daily summary of tasks due today</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Include tasks due today in the daily summary</p>
                     </div>
                     <button
                         type="button"
@@ -198,11 +198,24 @@
         <div class="bg-white dark:bg-gray-800 shadow dark:shadow-none ring-1 ring-gray-200/50 dark:ring-gray-700 rounded-lg overflow-hidden">
             <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700">
                 <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Reminder Timing</h2>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">How far in advance to send due soon reminders</p>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">When to send the daily summary and due soon alerts</p>
             </div>
-            <div class="px-4 py-5 sm:p-6">
+            <div class="px-4 py-5 sm:p-6 space-y-4">
                 <div class="max-w-xs">
-                    <label for="dueSoonHours" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Remind me</label>
+                    <label for="summaryTime" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Daily summary time</label>
+                    <input
+                        type="time"
+                        id="summaryTime"
+                        x-model="settings.summaryTime"
+                        @change="if (settings.summaryTime) saveSettings()"
+                        required
+                        aria-describedby="summaryTimeHelp"
+                        class="mt-1 block w-full rounded-md border-0 py-2 px-3 text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-700 ring-1 ring-inset ring-gray-300 dark:ring-gray-600 focus:ring-2 focus:ring-teal-600 dark:focus:ring-teal-400 sm:text-sm sm:leading-6"
+                    >
+                    <p id="summaryTimeHelp" class="mt-1 text-xs text-gray-500 dark:text-gray-400">Your time zone: {{ app.user.timezone }}. Sent even during quiet hours, and only if something is due or overdue.</p>
+                </div>
+                <div class="max-w-xs">
+                    <label for="dueSoonHours" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Due soon alert</label>
                     <select
                         id="dueSoonHours"
                         x-model="settings.dueSoonHours"
@@ -225,7 +238,7 @@
         <div class="bg-white dark:bg-gray-800 shadow dark:shadow-none ring-1 ring-gray-200/50 dark:ring-gray-700 rounded-lg overflow-hidden">
             <div class="px-4 py-5 sm:px-6 border-b border-gray-200 dark:border-gray-700">
                 <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100">Quiet Hours</h2>
-                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Don't send notifications during specific hours</p>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Hold due soon alerts until these hours end</p>
             </div>
             <div class="px-4 py-5 sm:p-6 space-y-4">
                 {# Enable quiet hours #}

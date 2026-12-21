@@ -57,6 +57,24 @@ class NotificationApiTest extends ApiTestCase
         $this->assertEquals('07:00', $preferences['quietHoursEnd']);
     }
 
+    public function testSummaryTimeDefaultsToSevenAndCanBeChanged(): void
+    {
+        $user = $this->createUser();
+        // Saved before the setting existed
+        $user->setSettings(['notifications' => ['emailEnabled' => true]]);
+        $this->entityManager?->flush();
+        $uri = '/api/v1/notifications/preferences';
+
+        $data = $this->assertSuccessResponse($this->authenticatedApiRequest($user, 'GET', $uri));
+        $this->assertSame('07:00', $data['data']['preferences']['summaryTime']);
+
+        $data = $this->assertSuccessResponse($this->authenticatedApiRequest($user, 'PATCH', $uri, ['summaryTime' => '18:30']));
+        $this->assertSame('18:30', $data['data']['preferences']['summaryTime']);
+
+        $response = $this->authenticatedApiRequest($user, 'PATCH', $uri, ['summaryTime' => '25:00']);
+        $this->assertResponseStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY, $response);
+    }
+
     public function testUpdatePreferencesValidatesQuietHoursFormat(): void
     {
         $user = $this->createUser();

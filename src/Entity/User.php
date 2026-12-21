@@ -692,7 +692,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     public function getNotificationSettings(): array
     {
-        return $this->settings['notifications'] ?? self::getDefaultNotificationSettings();
+        return array_merge(self::getDefaultNotificationSettings(), $this->settings['notifications'] ?? []);
     }
 
     /**
@@ -779,6 +779,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     }
 
     /**
+     * Get the time of day (HH:MM, in the user's timezone) to send the daily summary.
+     */
+    public function getSummaryTime(): string
+    {
+        return $this->getNotificationSettings()['summaryTime'];
+    }
+
+    /**
      * Get default notification settings.
      *
      * @return array<string, mixed>
@@ -796,6 +804,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
             'quietHoursStart' => '22:00',
             'quietHoursEnd' => '08:00',
             'dueSoonHours' => 24,
+            'summaryTime' => '07:00',
         ];
     }
 }

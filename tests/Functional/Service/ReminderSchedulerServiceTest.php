@@ -4,76 +4,142 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Service;
 
-use App\Entity\Notification;
 use App\Entity\Task;
 use App\Entity\User;
-use App\Repository\NotificationRepository;
 use App\Service\ReminderSchedulerService;
 use App\Tests\Functional\ApiTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Mime\Email;
 
 /**
- * Issue #125: reminders follow each owner's calendar, not the server's.
- *
  * Pago Pago (UTC-11) and Kiritimati (UTC+14) never share a calendar date, so at any time of day
- * at least one of them is on a different date than UTC.
+ * at least one of them is on a different date than UTC (Issue #125).
  */
 class ReminderSchedulerServiceTest extends ApiTestCase
 {
-    private const TIMEZONES = ['Pacific/Pago_Pago', 'Pacific/Kiritimati'];
-
-    public function testDueTodayFollowsTheOwnersDate(): void
+    /**
+     * @return iterable<array{string}>
+     */
+    public static function timezoneProvider(): iterable
     {
-        foreach (self::TIMEZONES as $timezone) {
-            $user = $this->createUserInTimezone($timezone);
-            $this->createTaskDue($user, 'yesterday');
-            $today = $this->createTaskDue($user, 'today');
-            $this->createTaskDue($user, 'tomorrow');
+        yield ['Pacific/Pago_Pago'];
+        yield ['Pacific/Kiritimati'];
+    }
 
-            $this->scheduler()->processDueTodayNotifications();
+    #[DataProvider('timezoneProvider')]
+    public function testDailySummaryFollowsTheOwnersDateAndIsSentOnce(string $timezone): void
+    {
+        $user = $this->createUserIn($timezone, ['summaryTime' => '00:00']);
+        $this->createTaskDue($user, 'yesterday');
+        $this->createTaskDue($user, 'today');
+        $this->createTaskDue($user, 'tomorrow');
 
-            $this->assertSame([$today->getId()], $this->notifiedTaskIds($user, Notification::TYPE_TASK_DUE_TODAY), $timezone);
+        $this->process();
+        $this->process();
+
+        $this->assertSame(['1 due today, 1 overdue'], $this->subjects());
+        $html = $this->html();
+        $this->assertStringContainsString('Task yesterday', $html);
+        $this->assertStringContainsString('Task today', $html);
+        $this->assertStringNotContainsString('Task tomorrow', $html);
+    }
+
+    public function testDailySummaryWaitsForTheChosenTime(): void
+    {
+        // The chosen time is one minute from now where the user is (skip the last minute of the day)
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('Pacific/Pago_Pago'));
+        if ($now->format('H:i') === '23:59') {
+            $this->markTestSkipped('No later time today');
         }
+        $user = $this->createUserIn('Pacific/Pago_Pago', ['summaryTime' => $now->modify('+1 minute')->format('H:i')]);
+        $this->createTaskDue($user, 'today');
+
+        $this->process();
+
+        $this->assertSame([], $this->subjects());
     }
 
-    public function testOverdueFollowsTheOwnersDate(): void
+    public function testDailySummaryListsTenTasksPerSectionAndIgnoresQuietHours(): void
     {
-        foreach (self::TIMEZONES as $timezone) {
-            $user = $this->createUserInTimezone($timezone);
-            $yesterday = $this->createTaskDue($user, 'yesterday');
-            $this->createTaskDue($user, 'today');
-
-            $this->scheduler()->processReminders();
-
-            $this->assertSame([$yesterday->getId()], $this->notifiedTaskIds($user, Notification::TYPE_TASK_OVERDUE), $timezone);
+        $user = $this->createUserIn('UTC', ['summaryTime' => '00:00'] + self::QUIET_ALL_DAY);
+        for ($i = 0; $i < 12; $i++) {
+            $this->createTaskDue($user, '-3 days');
         }
+
+        $this->process();
+
+        $this->assertSame(['12 overdue'], $this->subjects());
+        $this->assertStringContainsString('and 2 more', $this->html());
     }
 
-    public function testDueSoonUsesTheDueTimeInTheOwnersTimezone(): void
+    public function testDailySummaryIsNotSentWithNothingToReport(): void
     {
-        foreach (self::TIMEZONES as $timezone) {
-            $user = $this->createUserInTimezone($timezone);
-            $user->updateNotificationSettings(['dueSoonHours' => 3]);
+        $user = $this->createUserIn('UTC', ['summaryTime' => '00:00', 'taskOverdue' => false]);
+        $this->createTaskDue($user, '-3 days');
 
-            $soon = $this->createTaskDue($user, '+2 hours', withTime: true);
-            $this->createTaskDue($user, '+5 hours', withTime: true);
+        $this->process();
 
-            $this->scheduler()->processReminders();
-
-            $this->assertSame([$soon->getId()], $this->notifiedTaskIds($user, Notification::TYPE_TASK_DUE_SOON), $timezone);
-        }
+        $this->assertSame([], $this->subjects());
     }
 
-    private function scheduler(): ReminderSchedulerService
+    #[DataProvider('timezoneProvider')]
+    public function testDueSoonAlertUsesTheDueTimeInTheOwnersTimezone(string $timezone): void
     {
-        return static::getContainer()->get(ReminderSchedulerService::class);
+        $user = $this->createUserIn($timezone, self::NO_SUMMARY + ['dueSoonHours' => 4]);
+        $this->createTaskDue($user, '+2 hours', withTime: true);
+        $this->createTaskDue($user, '+6 hours', withTime: true);
+        $this->createTaskDue($user, 'tomorrow');
+
+        $this->process();
+        $this->process();
+
+        $this->assertSame(['Task due soon'], $this->subjects());
+        $this->assertStringContainsString('Task +2 hours', $this->html());
     }
 
-    private function createUserInTimezone(string $timezone): User
+    public function testRescheduledTaskGetsANewAlert(): void
     {
-        $user = $this->createUser(strtolower(basename($timezone)).'@example.com', 'Password123');
+        $user = $this->createUserIn('UTC', self::NO_SUMMARY + ['dueSoonHours' => 4]);
+        $task = $this->createTaskDue($user, '+1 hour', withTime: true);
+        $this->process();
+
+        $this->setDue($task, new \DateTimeImmutable('+3 hours'), true);
+        $this->process();
+
+        $this->assertCount(2, $this->subjects());
+    }
+
+    public function testDueSoonAlertIsHeldUntilQuietHoursEnd(): void
+    {
+        $user = $this->createUserIn('UTC', self::NO_SUMMARY + self::QUIET_ALL_DAY);
+        $this->createTaskDue($user, '+2 hours', withTime: true);
+
+        $this->process();
+        $this->assertSame([], $this->subjects());
+
+        $user->updateNotificationSettings(['quietHoursEnabled' => false]);
+        $this->entityManager?->flush();
+        $this->process();
+        $this->assertSame(['Task due soon'], $this->subjects());
+    }
+
+    private const NO_SUMMARY = ['taskDueToday' => false, 'taskOverdue' => false];
+    private const QUIET_ALL_DAY = ['quietHoursEnabled' => true, 'quietHoursStart' => '00:00', 'quietHoursEnd' => '24:00'];
+
+    private function process(): void
+    {
+        $stats = static::getContainer()->get(ReminderSchedulerService::class)->processReminders();
+        $this->assertSame(0, $stats['failed']);
+    }
+
+    /**
+     * @param array<string, mixed> $notifications
+     */
+    private function createUserIn(string $timezone, array $notifications): User
+    {
+        $user = $this->createUser('reminders@example.com', 'Password123');
         $user->setSettings(['timezone' => $timezone]);
-        // In-app notifications are created either way; only the delivery is left out here
-        $user->updateNotificationSettings(['emailEnabled' => true]);
+        $user->updateNotificationSettings($notifications);
         $this->entityManager?->flush();
 
         return $user;
@@ -81,25 +147,37 @@ class ReminderSchedulerServiceTest extends ApiTestCase
 
     private function createTaskDue(User $user, string $when, bool $withTime = false): Task
     {
-        $due = new \DateTimeImmutable($when, new \DateTimeZone($user->getTimezone()));
-
-        $task = $this->createTask($user, $when);
-        $task->setDueDate(new \DateTimeImmutable($due->format('Y-m-d')));
-        if ($withTime) {
-            $task->setDueTime(new \DateTimeImmutable($due->format('H:i')));
-        }
-        $this->entityManager?->flush();
+        $task = $this->createTask($user, "Task {$when}");
+        $this->setDue($task, new \DateTimeImmutable($when, new \DateTimeZone($user->getTimezone())), $withTime);
 
         return $task;
+    }
+
+    private function setDue(Task $task, \DateTimeImmutable $due, bool $withTime): void
+    {
+        $task->setDueDate(new \DateTimeImmutable($due->format('Y-m-d')));
+        $task->setDueTime($withTime ? new \DateTimeImmutable($due->format('H:i')) : null);
+        $this->entityManager?->flush();
     }
 
     /**
      * @return array<string|null>
      */
-    private function notifiedTaskIds(User $user, string $type): array
+    private function subjects(): array
     {
-        $notifications = static::getContainer()->get(NotificationRepository::class)->findBy(['owner' => $user, 'type' => $type]);
+        return array_map(static fn (Email $email) => $email->getSubject(), $this->emails());
+    }
 
-        return array_map(static fn (Notification $n) => $n->getData()['taskId'], $notifications);
+    private function html(): string
+    {
+        return (string) $this->emails()[0]->getHtmlBody();
+    }
+
+    /**
+     * @return list<Email>
+     */
+    private function emails(): array
+    {
+        return array_values(array_filter(self::getMailerMessages(), static fn ($message) => $message instanceof Email));
     }
 }

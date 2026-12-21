@@ -113,7 +113,9 @@
     </div>
     <div class="content">
         <span class="notification-type type-{{ type }}">
-            {% if type == 'task_due_soon' %}
+            {% if data.dueToday is defined %}
+                Daily Summary
+            {% elseif type == 'task_due_soon' %}
                 Due Soon
             {% elseif type == 'task_overdue' %}
                 Overdue
@@ -139,6 +141,30 @@
                     <div class="task-meta">Due: {{ data.dueDate }}</div>
                 {% endif %}
             </div>
+        {% endif %}
+
+        {% if data.dueToday is defined %}
+            {% for section in [
+                {heading: 'Due today', tasks: data.dueToday, count: data.dueTodayCount, showDate: false},
+                {heading: 'Overdue', tasks: data.overdue, count: data.overdueCount, showDate: true},
+            ] %}
+                {% if section.count > 0 %}
+                    <h3>{{ section.heading }} ({{ section.count }})</h3>
+                    <ul>
+                        {% for task in section.tasks %}
+                            <li>
+                                {{ task.title }}
+                                {% if section.showDate %}<span class="task-meta">due {{ task.dueDate|date('M j') }}</span>{% endif %}
+                                {% if not section.showDate and task.dueTime %}<span class="task-meta">at {{ task.dueTime|date('g:i A') }}</span>{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% if section.count > section.tasks|length %}
+                        <p class="task-meta">and {{ section.count - section.tasks|length }} more</p>
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+            <a href="{{ appUrl }}/today" class="btn">Open Todo-Me</a>
         {% endif %}
 
         {% if data.taskId is defined %}

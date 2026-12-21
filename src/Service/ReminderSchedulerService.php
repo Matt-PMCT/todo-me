@@ -10,9 +10,10 @@ use App\Repository\TaskRepository;
 use Psr\Log\LoggerInterface;
 
 /**
- * Service for processing scheduled reminders.
- * Checks for tasks that need notifications (due soon, overdue, due today)
- * and dispatches notifications while tracking what has been sent.
+ * Sends reminders that are due: a daily summary at each user's chosen time, and alerts shortly
+ * before tasks that have a due time. Meant to run every few minutes (app:reminders:process).
+ *
+ * Issue #125: dates and times are always the task owner's, not the server's.
  */
 final class ReminderSchedulerService
 {
@@ -27,235 +28,146 @@ final class ReminderSchedulerService
     }
 
     /**
-     * Process all reminders (due soon, overdue).
-     *
-     * @return array{dueSoon: int, overdue: int, dueToday: int}
+     * @return array{summaries: int, dueSoon: int, failed: int}
      */
     public function processReminders(): array
     {
-        $stats = [
-            'dueSoon' => 0,
-            'overdue' => 0,
-            'dueToday' => 0,
-        ];
+        $stats = ['summaries' => 0, 'dueSoon' => 0, 'failed' => 0];
 
-        // Process due soon tasks
-        $stats['dueSoon'] = $this->processDueSoonReminders();
+        foreach ($this->findOpenTasksByOwner() as ['owner' => $owner, 'tasks' => $tasks]) {
+            $now = new \DateTimeImmutable('now', new \DateTimeZone($owner->getTimezone()));
 
-        // Process overdue tasks
-        $stats['overdue'] = $this->processOverdueReminders();
+            $this->sendDailySummary($owner, $tasks, $now, $stats);
+            $this->sendDueSoonAlerts($owner, $tasks, $now, $stats);
+        }
 
         return $stats;
     }
 
     /**
-     * Process due-today notifications (typically run once in the morning).
-     *
-     * @return int Number of notifications sent
+     * @param Task[]                                           $tasks
+     * @param array{summaries: int, dueSoon: int, failed: int} $stats
      */
-    public function processDueTodayNotifications(): int
+    private function sendDailySummary(User $owner, array $tasks, \DateTimeImmutable $now, array &$stats): void
     {
-        $count = 0;
-
-        // Get all users with tasks due today
-        $tasks = $this->findTasksDueToday();
-
-        foreach ($tasks as $task) {
-            if ($this->shouldNotifyDueToday($task)) {
-                $this->notificationService->notifyTaskDueToday($task);
-                $this->reminderTrackingService->markDueTodayReminderSent($task);
-                $count++;
-
-                $this->logger->info('Due today notification sent', [
-                    'taskId' => $task->getId(),
-                    'taskTitle' => $task->getTitle(),
-                    'userId' => $task->getOwner()?->getId(),
-                ]);
-            }
+        if ($now->format('H:i') < $owner->getSummaryTime()) {
+            return;
         }
 
-        return $count;
+        $today = $now->format('Y-m-d');
+        $dueToday = $this->isWanted($owner, 'taskDueToday')
+            ? array_filter($tasks, static fn (Task $task) => $task->getDueDate()?->format('Y-m-d') === $today)
+            : [];
+        $overdue = $this->isWanted($owner, 'taskOverdue')
+            ? array_filter($tasks, static fn (Task $task) => $task->getDueDate()?->format('Y-m-d') < $today)
+            : [];
+
+        if ($dueToday === [] && $overdue === []) {
+            return;
+        }
+
+        $this->sendOnce(
+            $owner->getId().':summary:'.$today,
+            fn () => $this->notificationService->notifyDailySummary($owner, array_values($dueToday), array_values($overdue)),
+            'summaries',
+            $stats
+        );
     }
 
     /**
-     * Process due-soon reminders.
-     *
-     * @return int Number of notifications sent
+     * @param Task[]                                           $tasks
+     * @param array{summaries: int, dueSoon: int, failed: int} $stats
      */
-    private function processDueSoonReminders(): int
+    private function sendDueSoonAlerts(User $owner, array $tasks, \DateTimeImmutable $now, array &$stats): void
     {
-        $count = 0;
-        $tasks = $this->findTasksDueSoon();
-
-        foreach ($tasks as $task) {
-            if ($this->shouldNotifyDueSoon($task)) {
-                $this->notificationService->notifyTaskDueSoon($task);
-                $this->reminderTrackingService->markAsSent($task, 'due_soon');
-                $count++;
-
-                $this->logger->info('Due soon notification sent', [
-                    'taskId' => $task->getId(),
-                    'taskTitle' => $task->getTitle(),
-                    'userId' => $task->getOwner()?->getId(),
-                ]);
-            }
+        // Alerts held back by quiet hours are sent by the first run after they end
+        if (!$this->isWanted($owner, 'taskDueSoon') || $owner->isInQuietHours()) {
+            return;
         }
 
-        return $count;
+        $latest = $now->modify("+{$owner->getDueSoonHours()} hours");
+
+        foreach ($tasks as $task) {
+            if ($task->getDueDate() === null || $task->getDueTime() === null) {
+                continue;
+            }
+
+            $due = $task->getDueDate()->format('Y-m-d').' '.$task->getDueTime()->format('H:i');
+            $dueAt = new \DateTimeImmutable($due, $now->getTimezone());
+
+            if ($dueAt < $now || $dueAt > $latest) {
+                continue;
+            }
+
+            // The due time is part of the key, so a rescheduled task gets a new alert
+            $this->sendOnce(
+                $task->getId().':due_soon:'.$due,
+                fn () => $this->notificationService->notifyTaskDueSoon($task),
+                'dueSoon',
+                $stats
+            );
+        }
     }
 
     /**
-     * Process overdue reminders.
-     *
-     * @return int Number of notifications sent
+     * @param array{summaries: int, dueSoon: int, failed: int} $stats
+     * @param 'summaries'|'dueSoon'                            $type
      */
-    private function processOverdueReminders(): int
+    private function sendOnce(string $reminder, callable $send, string $type, array &$stats): void
     {
-        $count = 0;
-        $tasks = $this->findOverdueTasks();
-
-        foreach ($tasks as $task) {
-            if ($this->shouldNotifyOverdue($task)) {
-                $this->notificationService->notifyTaskOverdue($task);
-                $this->reminderTrackingService->markOverdueReminderSent($task);
-                $count++;
-
-                $this->logger->info('Overdue notification sent', [
-                    'taskId' => $task->getId(),
-                    'taskTitle' => $task->getTitle(),
-                    'userId' => $task->getOwner()?->getId(),
-                    'daysOverdue' => $task->getOverdueDays(),
-                ]);
-            }
+        if (!$this->reminderTrackingService->claim($reminder)) {
+            return;
         }
 
-        return $count;
+        try {
+            $send();
+            $stats[$type]++;
+        } catch (\Throwable $e) {
+            // One failed delivery must not stop the others; the next run retries it
+            $this->reminderTrackingService->release($reminder);
+            $this->logger->error('Failed to send reminder', ['reminder' => $reminder, 'error' => $e->getMessage()]);
+            $stats['failed']++;
+        }
+    }
+
+    private function isWanted(User $owner, string $type): bool
+    {
+        return $owner->isNotificationEnabled($type, 'email') || $owner->isNotificationEnabled($type, 'push');
     }
 
     /**
-     * Find open tasks that may need a reminder.
+     * Open tasks that may need a reminder, by owner.
      *
-     * Issue #125: "today" differs per owner, so this only narrows the search. The furthest
-     * timezone is 14 hours ahead of UTC; the exact check is done per task in the owner's timezone.
+     * "Today" differs per owner, so the date limit only narrows the search (the furthest timezone
+     * is 14 hours ahead of UTC).
      *
-     * @return Task[]
+     * @return array<string, array{owner: User, tasks: list<Task>}>
      */
-    private function findOpenTasksDueBefore(string $latest): array
+    private function findOpenTasksByOwner(): array
     {
-        return $this->taskRepository->createQueryBuilder('t')
+        /** @var Task[] $tasks */
+        $tasks = $this->taskRepository->createQueryBuilder('t')
             ->addSelect('o')
             ->join('t.owner', 'o')
             ->where('t.dueDate <= :latest')
             ->andWhere('t.status != :completed')
-            ->setParameter('latest', new \DateTimeImmutable($latest))
+            ->setParameter('latest', new \DateTimeImmutable('+'.(self::MAX_DUE_SOON_HOURS + 14).' hours'))
             ->setParameter('completed', Task::STATUS_COMPLETED)
+            ->orderBy('t.dueDate', 'ASC')
+            ->addOrderBy('t.dueTime', 'ASC')
+            ->addOrderBy('t.priority', 'DESC')
             ->getQuery()
             ->getResult();
-    }
 
-    /**
-     * @return Task[]
-     */
-    private function findTasksDueSoon(): array
-    {
-        return array_filter(
-            $this->findOpenTasksDueBefore('+'.(self::MAX_DUE_SOON_HOURS + 14).' hours'),
-            static fn (Task $task) => !$task->isOverdue()
-        );
-    }
-
-    /**
-     * @return Task[]
-     */
-    private function findTasksDueToday(): array
-    {
-        return array_filter(
-            $this->findOpenTasksDueBefore('+14 hours'),
-            fn (Task $task) => $task->getDueDate()?->format('Y-m-d') === $this->ownerNow($task)->format('Y-m-d')
-        );
-    }
-
-    /**
-     * @return Task[]
-     */
-    private function findOverdueTasks(): array
-    {
-        return array_filter($this->findOpenTasksDueBefore('+14 hours'), static fn (Task $task) => $task->isOverdue());
-    }
-
-    private function ownerNow(Task $task): \DateTimeImmutable
-    {
-        return new \DateTimeImmutable('now', new \DateTimeZone($task->getOwner()?->getTimezone() ?? 'UTC'));
-    }
-
-    /**
-     * Check if a due-soon notification should be sent for this task.
-     */
-    private function shouldNotifyDueSoon(Task $task): bool
-    {
-        $owner = $task->getOwner();
-        if ($owner === null || $task->getDueDate() === null) {
-            return false;
+        $byOwner = [];
+        foreach ($tasks as $task) {
+            $owner = $task->getOwner();
+            if ($owner !== null) {
+                $byOwner[$owner->getId()]['owner'] = $owner;
+                $byOwner[$owner->getId()]['tasks'][] = $task;
+            }
         }
 
-        // Check if user has this notification type enabled
-        if (!$owner->isNotificationEnabled('taskDueSoon', 'email')
-            && !$owner->isNotificationEnabled('taskDueSoon', 'push')) {
-            return false;
-        }
-
-        // Check if task is within the user's due-soon window (tasks without a time count from the start of the day)
-        $now = $this->ownerNow($task);
-        $dueAt = new \DateTimeImmutable(
-            $task->getDueDate()->format('Y-m-d').' '.($task->getDueTime()?->format('H:i') ?? '00:00'),
-            $now->getTimezone()
-        );
-
-        if ($dueAt > $now->modify("+{$owner->getDueSoonHours()} hours")) {
-            return false;
-        }
-
-        // Check if reminder has already been sent
-        return $this->reminderTrackingService->shouldSendDueSoonReminder($task);
-    }
-
-    /**
-     * Check if an overdue notification should be sent for this task.
-     */
-    private function shouldNotifyOverdue(Task $task): bool
-    {
-        $owner = $task->getOwner();
-        if ($owner === null) {
-            return false;
-        }
-
-        // Check if user has this notification type enabled
-        if (!$owner->isNotificationEnabled('taskOverdue', 'email')
-            && !$owner->isNotificationEnabled('taskOverdue', 'push')) {
-            return false;
-        }
-
-        // Check if reminder has already been sent today
-        return $this->reminderTrackingService->shouldSendOverdueReminder($task);
-    }
-
-    /**
-     * Check if a due-today notification should be sent for this task.
-     */
-    private function shouldNotifyDueToday(Task $task): bool
-    {
-        $owner = $task->getOwner();
-        if ($owner === null) {
-            return false;
-        }
-
-        // Check if user has this notification type enabled
-        if (!$owner->isNotificationEnabled('taskDueToday', 'email')
-            && !$owner->isNotificationEnabled('taskDueToday', 'push')) {
-            return false;
-        }
-
-        // Check if reminder has already been sent today
-        return $this->reminderTrackingService->shouldSendDueTodayReminder($task);
+        return $byOwner;
     }
 }

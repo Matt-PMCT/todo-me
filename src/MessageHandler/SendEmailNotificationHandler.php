@@ -33,16 +33,6 @@ final class SendEmailNotificationHandler
             return;
         }
 
-        // Check if user is in quiet hours
-        if ($user->isInQuietHours()) {
-            $this->logger->debug('Skipping email notification due to quiet hours', [
-                'userId' => $user->getId(),
-                'notificationId' => $message->getNotificationId(),
-            ]);
-
-            return;
-        }
-
         try {
             $this->emailService->sendNotificationEmail(
                 user: $user,
@@ -64,7 +54,7 @@ final class SendEmailNotificationHandler
                 'error' => $e->getMessage(),
             ]);
 
-            throw $e; // Re-throw to trigger retry
+            throw $e;
         }
     }
 }

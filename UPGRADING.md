@@ -6,6 +6,12 @@ To upgrade, run `./scripts/deploy/update-web.sh` on the server. It backs up the 
 
 ## December 2026
 
+### Reminders now work, and need a cron job
+
+Reminder emails were never sent before. To turn them on, set up a mail account and the cron job in [Email and Reminders](docs/DOCKER-PRODUCTION.md#email-and-reminders). Email notifications are on by default, so **every account with due or overdue tasks will get a daily summary**. Remove accounts you don't need first.
+
+`MESSENGER_TRANSPORT_DSN` is no longer used. The `--due-today` and `--dry-run` options of `app:reminders:process` are gone.
+
 ### Remote MCP server: every client needs its own token
 
 The HTTP MCP server used to accept anyone and use one key from `docker/.env.mcp`. It now refuses any request without a valid named API token (`tm_...`). **If port 8084 was reachable through your reverse proxy before this version, anyone who knew the address could read and change your tasks.**

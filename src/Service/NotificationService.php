@@ -15,6 +15,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 final class NotificationService
 {
+    private const SUMMARY_LIST_LIMIT = 10;
+
     public function __construct(
         private readonly NotificationRepository $notificationRepository,
         private readonly EntityManagerInterface $entityManager,
@@ -32,13 +34,13 @@ final class NotificationService
             return null;
         }
 
-        $hours = $owner->getDueSoonHours();
-        $title = sprintf('Task due in %d hours', $hours);
-        $message = sprintf('"%s" is due soon.', $task->getTitle());
+        $title = 'Task due soon';
+        $message = sprintf('"%s" is due %s.', $task->getTitle(), trim($task->getDueDate()?->format('M j').' '.$task->getDueTime()?->format('g:i A')));
 
         return $this->createNotification(
             owner: $owner,
             type: Notification::TYPE_TASK_DUE_SOON,
+            settingKey: 'taskDueSoon',
             title: $title,
             message: $message,
             data: ['taskId' => $task->getId(), 'taskTitle' => $task->getTitle()]
@@ -46,46 +48,38 @@ final class NotificationService
     }
 
     /**
-     * Create a notification for an overdue task.
+     * Create the daily summary of tasks due today and overdue tasks.
+     *
+     * It ignores quiet hours, because the user chose the time it is sent.
+     *
+     * @param list<Task> $dueToday
+     * @param list<Task> $overdue
      */
-    public function notifyTaskOverdue(Task $task): ?Notification
+    public function notifyDailySummary(User $owner, array $dueToday, array $overdue): Notification
     {
-        $owner = $task->getOwner();
-        if ($owner === null) {
-            return null;
-        }
+        $title = implode(', ', array_filter([
+            $dueToday !== [] ? count($dueToday).' due today' : null,
+            $overdue !== [] ? count($overdue).' overdue' : null,
+        ]));
 
-        $title = 'Task overdue';
-        $message = sprintf('"%s" is now overdue.', $task->getTitle());
-
-        return $this->createNotification(
-            owner: $owner,
-            type: Notification::TYPE_TASK_OVERDUE,
-            title: $title,
-            message: $message,
-            data: ['taskId' => $task->getId(), 'taskTitle' => $task->getTitle()]
-        );
-    }
-
-    /**
-     * Create a notification for a task due today.
-     */
-    public function notifyTaskDueToday(Task $task): ?Notification
-    {
-        $owner = $task->getOwner();
-        if ($owner === null) {
-            return null;
-        }
-
-        $title = 'Task due today';
-        $message = sprintf('"%s" is due today.', $task->getTitle());
+        $describe = static fn (Task $task) => [
+            'title' => $task->getTitle(),
+            'dueDate' => $task->getDueDate()?->format('Y-m-d'),
+            'dueTime' => $task->getDueTime()?->format('H:i'),
+        ];
 
         return $this->createNotification(
             owner: $owner,
             type: Notification::TYPE_TASK_DUE_TODAY,
+            settingKey: $dueToday !== [] ? 'taskDueToday' : 'taskOverdue',
             title: $title,
-            message: $message,
-            data: ['taskId' => $task->getId(), 'taskTitle' => $task->getTitle()]
+            data: [
+                'dueToday' => array_map($describe, array_slice($dueToday, 0, self::SUMMARY_LIST_LIMIT)),
+                'dueTodayCount' => count($dueToday),
+                'overdue' => array_map($describe, array_slice($overdue, 0, self::SUMMARY_LIST_LIMIT)),
+                'overdueCount' => count($overdue),
+            ],
+            ignoreQuietHours: true
         );
     }
 
@@ -105,6 +99,7 @@ final class NotificationService
         return $this->createNotification(
             owner: $owner,
             type: Notification::TYPE_RECURRING_CREATED,
+            settingKey: 'recurringCreated',
             title: $title,
             message: $message,
             data: [
@@ -123,6 +118,7 @@ final class NotificationService
         return $this->createNotification(
             owner: $owner,
             type: Notification::TYPE_SYSTEM,
+            settingKey: 'taskDueSoon',
             title: $title,
             message: $message,
             data: $data
@@ -137,9 +133,11 @@ final class NotificationService
     private function createNotification(
         User $owner,
         string $type,
+        string $settingKey,
         string $title,
         ?string $message = null,
-        array $data = []
+        array $data = [],
+        bool $ignoreQuietHours = false
     ): Notification {
         // Always create in-app notification
         $notification = new Notification();
@@ -151,9 +149,15 @@ final class NotificationService
 
         $this->notificationRepository->save($notification, true);
 
-        // Dispatch async messages for email and push if enabled and not in quiet hours
-        if (!$owner->isInQuietHours()) {
-            $this->dispatchChannelMessages($notification);
+        if ($ignoreQuietHours || !$owner->isInQuietHours()) {
+            try {
+                $this->dispatchChannelMessages($notification, $settingKey);
+            } catch (\Throwable $e) {
+                // The caller retries, which creates the notification again
+                $this->notificationRepository->remove($notification, true);
+
+                throw $e;
+            }
         }
 
         return $notification;
@@ -162,26 +166,10 @@ final class NotificationService
     /**
      * Dispatch messages to email and push channels based on user preferences.
      */
-    private function dispatchChannelMessages(Notification $notification): void
+    private function dispatchChannelMessages(Notification $notification, string $settingKey): void
     {
         $owner = $notification->getOwner();
         if ($owner === null) {
-            return;
-        }
-
-        $type = $notification->getType();
-
-        // Map notification type to setting key
-        $settingKey = match ($type) {
-            Notification::TYPE_TASK_DUE_SOON => 'taskDueSoon',
-            Notification::TYPE_TASK_OVERDUE => 'taskOverdue',
-            Notification::TYPE_TASK_DUE_TODAY => 'taskDueToday',
-            Notification::TYPE_RECURRING_CREATED => 'recurringCreated',
-            Notification::TYPE_SYSTEM => 'taskDueSoon', // System notifications always sent
-            default => null,
-        };
-
-        if ($settingKey === null) {
             return;
         }
 
