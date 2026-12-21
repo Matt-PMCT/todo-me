@@ -895,13 +895,13 @@ parameters:
 			path: src/Service/Parser/DateParserService.php
 
 		-
-			message: '#^Offset 0 on array\{string, int\<\-1, max\>\} on left side of \?\? always exists and is not nullable\.$#'
+			message: '#^Offset 0 on array\{''''\|non\-falsy\-string, int\<\-1, max\>\} on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.offset
 			count: 1
 			path: src/Service/Parser/DateParserService.php
 
 		-
-			message: '#^Offset 2 might not exist on array\{0\: array\{non\-falsy\-string, int\<\-1, max\>\}, 1\: array\{non\-falsy\-string\|numeric\-string, int\<\-1, max\>\}, 2\?\: array\{non\-falsy\-string, int\<\-1, max\>\}\}\.$#'
+			message: '#^Offset 2 might not exist on array\{array\{non\-falsy\-string, int\<\-1, max\>\}, array\{non\-falsy\-string, int\<\-1, max\>\}\}\|array\{array\{non\-falsy\-string, int\<\-1, max\>\}, array\{numeric\-string, int\<\-1, max\>\}, array\{non\-falsy\-string, int\<\-1, max\>\}\}\.$#'
 			identifier: offsetAccess.notFound
 			count: 1
 			path: src/Service/Parser/DateParserService.php
@@ -1597,12 +1597,6 @@ parameters:
 			path: tests/Functional/ApiTestCase.php
 
 		-
-			message: '#^Parameter \#1 \$json of function json_decode expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Functional/ApiTestCase.php
-
-		-
 			message: '#^Parameter \#2 \$value of method Symfony\\Component\\BrowserKit\\AbstractBrowser\<Symfony\\Component\\HttpFoundation\\Request,Symfony\\Component\\HttpFoundation\\Response\>\:\:setServerParameter\(\) expects string, string\|null given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1772,12 +1766,6 @@ parameters:
 
 		-
 			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringContainsString\(\) expects string, string\|false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: tests/Functional/Web/TaskListControllerTest.php
-
-		-
-			message: '#^Parameter \#2 \$haystack of method PHPUnit\\Framework\\Assert\:\:assertStringNotContainsString\(\) expects string, string\|false given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Functional/Web/TaskListControllerTest.php
