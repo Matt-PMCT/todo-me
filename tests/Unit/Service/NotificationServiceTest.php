@@ -83,62 +83,17 @@ class NotificationServiceTest extends UnitTestCase
         $this->assertNull($notification);
     }
 
-    // ========================================
-    // notifyTaskOverdue Tests
-    // ========================================
-
-    public function testNotifyTaskOverdueCreatesNotification(): void
+    public function testFailedDeliveryRemovesTheNotificationSoItCanBeRetried(): void
     {
-        $user = $this->createUserWithNotificationSettings([
-            'emailEnabled' => true,
-            'taskOverdue' => true,
-        ]);
-        $task = $this->createTaskWithId('task-1', $user, 'Overdue Task');
+        $user = $this->createUserWithNotificationSettings([]);
+        $this->notificationRepository->method('save')
+            ->willReturnCallback(fn (Notification $n) => $this->setEntityId($n, 'notification-1'));
+        $this->messageBus->method('dispatch')->willThrowException(new \RuntimeException('SMTP down'));
 
-        $this->notificationRepository->expects($this->once())
-            ->method('save')
-            ->with($this->isInstanceOf(Notification::class), true)
-            ->willReturnCallback(function (Notification $notification) {
-                $this->setEntityId($notification, 'notification-456');
-            });
+        $this->notificationRepository->expects($this->once())->method('remove');
+        $this->expectExceptionMessage('SMTP down');
 
-        $this->messageBus->expects($this->once())
-            ->method('dispatch')
-            ->willReturn(new Envelope(new \stdClass()));
-
-        $notification = $this->notificationService->notifyTaskOverdue($task);
-
-        $this->assertNotNull($notification);
-        $this->assertEquals(Notification::TYPE_TASK_OVERDUE, $notification->getType());
-    }
-
-    // ========================================
-    // notifyTaskDueToday Tests
-    // ========================================
-
-    public function testNotifyTaskDueTodayCreatesNotification(): void
-    {
-        $user = $this->createUserWithNotificationSettings([
-            'emailEnabled' => true,
-            'taskDueToday' => true,
-        ]);
-        $task = $this->createTaskWithId('task-1', $user, 'Today Task');
-
-        $this->notificationRepository->expects($this->once())
-            ->method('save')
-            ->with($this->isInstanceOf(Notification::class), true)
-            ->willReturnCallback(function (Notification $notification) {
-                $this->setEntityId($notification, 'notification-789');
-            });
-
-        $this->messageBus->expects($this->once())
-            ->method('dispatch')
-            ->willReturn(new Envelope(new \stdClass()));
-
-        $notification = $this->notificationService->notifyTaskDueToday($task);
-
-        $this->assertNotNull($notification);
-        $this->assertEquals(Notification::TYPE_TASK_DUE_TODAY, $notification->getType());
+        $this->notificationService->notifyTaskDueSoon($this->createTaskWithId('task-1', $user, 'Test Task'));
     }
 
     // ========================================

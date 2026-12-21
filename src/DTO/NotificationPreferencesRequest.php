@@ -29,6 +29,8 @@ final class NotificationPreferencesRequest
         public readonly ?string $quietHoursEnd = null,
         #[Assert\Choice(choices: [1, 2, 4, 8, 12, 24, 48])]
         public readonly ?int $dueSoonHours = null,
+        #[Assert\Regex(pattern: '/^([01]\d|2[0-3]):[0-5]\d$/')]
+        public readonly ?string $summaryTime = null,
     ) {
     }
 
@@ -48,6 +50,7 @@ final class NotificationPreferencesRequest
             quietHoursStart: isset($data['quietHoursStart']) ? (string) $data['quietHoursStart'] : null,
             quietHoursEnd: isset($data['quietHoursEnd']) ? (string) $data['quietHoursEnd'] : null,
             dueSoonHours: isset($data['dueSoonHours']) ? (int) $data['dueSoonHours'] : null,
+            summaryTime: isset($data['summaryTime']) ? (string) $data['summaryTime'] : null,
         );
     }
 
@@ -89,6 +92,9 @@ final class NotificationPreferencesRequest
         }
         if ($this->dueSoonHours !== null) {
             $data['dueSoonHours'] = $this->dueSoonHours;
+        }
+        if ($this->summaryTime !== null) {
+            $data['summaryTime'] = $this->summaryTime;
         }
 
         return $data;

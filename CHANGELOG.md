@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Daily summary email of tasks due today and overdue, at a time each user chooses (Issue #125)
 - MCP server with 16 tools, for local (stdio) and remote (HTTP) AI assistants including claude.ai (Issue #124)
 - API token scopes (`read`, `write`, `delete`, `*`) are enforced, with a permissions picker in Settings
 - Daily database backups kept for 30 days, and a restore that leaves the current database alone if the backup is bad
@@ -34,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 - API logins are no longer stored in the session, so a revoked token stops working immediately and CSRF checks can't be skipped
 - The remote MCP server requires the caller's own API token
+
+### Changed
+- Reminders are sent directly by a cron job instead of through a message queue, which never worked. Due soon alerts are only for tasks with a due time, and wait until quiet hours end
 
 ### Fixed
 - Due dates follow the user's calendar everywhere (Issues #123, #125): tasks due today no longer show as overdue west of UTC, "Due Today" and the quick date buttons no longer jump a day in the evening, and reminders use each user's date, timezone and due time

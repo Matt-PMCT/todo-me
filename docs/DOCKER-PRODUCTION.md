@@ -59,7 +59,6 @@ APP_SECRET=<output of: openssl rand -hex 32>
 APP_URL=https://your-domain.com
 DATABASE_URL="postgresql://todo_user:<database-password>@db:5432/todo_db?serverVersion=15&charset=utf8"
 REDIS_URL="redis://:<redis-password>@redis:6379"
-MESSENGER_TRANSPORT_DSN=redis://:<redis-password>@redis:6379/messages
 CORS_ALLOW_ORIGIN='^https://your-domain\.com$'
 ```
 
@@ -218,6 +217,32 @@ Example Prometheus configuration:
     networks:
       - todo-network
 ```
+
+## Email and Reminders
+
+Password resets, email verification and reminders need an outgoing mail account. Use an existing mailbox or a mail provider; running your own mail server isn't needed. In `.env.local`:
+
+```bash
+MAILER_DSN="smtps://user%40example.com:<password>@smtp.example.com:465"
+MAIL_FROM_ADDRESS=user@example.com
+MAIL_FROM_NAME="Todo-Me"
+APP_URL=https://your-domain.com    # used for links in emails, including any path prefix
+```
+
+URL-encode special characters in the username and password (`@` is `%40`). The from address usually has to be the mailbox itself. For Gmail, use `smtp.gmail.com` and an app password. Apply the change and send a test:
+
+```bash
+docker compose -f docker/docker-compose.yml exec -T -u www php php bin/console cache:clear
+docker compose -f docker/docker-compose.yml exec -T -u www php php bin/console mailer:test you@example.com
+```
+
+Reminders are sent by a job that must run every 10 minutes. Add it to the deploy user's crontab (`crontab -e`):
+
+```
+*/10 * * * * cd $HOME/todo-me && docker compose -f docker/docker-compose.yml exec -T -u www php php bin/console app:reminders:process >> $HOME/todo-me/var/log/reminders.log 2>&1
+```
+
+Each user gets one summary a day of tasks due today and overdue, at the time they choose in **Settings > Notifications** (7 AM by default), and an alert before tasks that have a due time. Failed emails are retried on the next run.
 
 ## Backups
 

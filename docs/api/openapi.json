@@ -1056,11 +1056,37 @@
                                     "pushEnabled": {
                                         "type": "boolean"
                                     },
-                                    "dailyDigestEnabled": {
+                                    "taskDueToday": {
+                                        "description": "Include tasks due today in the daily summary",
                                         "type": "boolean"
                                     },
-                                    "taskReminders": {
+                                    "taskOverdue": {
+                                        "description": "Include overdue tasks in the daily summary",
                                         "type": "boolean"
+                                    },
+                                    "summaryTime": {
+                                        "description": "When to send the daily summary, in the user's timezone",
+                                        "type": "string",
+                                        "example": "07:00"
+                                    },
+                                    "taskDueSoon": {
+                                        "description": "Alert before tasks that have a due time",
+                                        "type": "boolean"
+                                    },
+                                    "dueSoonHours": {
+                                        "type": "integer",
+                                        "enum": [1, 2, 4, 8, 12, 24, 48]
+                                    },
+                                    "quietHoursEnabled": {
+                                        "type": "boolean"
+                                    },
+                                    "quietHoursStart": {
+                                        "type": "string",
+                                        "example": "22:00"
+                                    },
+                                    "quietHoursEnd": {
+                                        "type": "string",
+                                        "example": "08:00"
                                     }
                                 },
                                 "type": "object"

@@ -72,8 +72,14 @@ final class NotificationController extends AbstractController
                 properties: [
                     new OA\Property(property: 'emailEnabled', type: 'boolean'),
                     new OA\Property(property: 'pushEnabled', type: 'boolean'),
-                    new OA\Property(property: 'dailyDigestEnabled', type: 'boolean'),
-                    new OA\Property(property: 'taskReminders', type: 'boolean'),
+                    new OA\Property(property: 'taskDueToday', type: 'boolean', description: 'Include tasks due today in the daily summary'),
+                    new OA\Property(property: 'taskOverdue', type: 'boolean', description: 'Include overdue tasks in the daily summary'),
+                    new OA\Property(property: 'summaryTime', type: 'string', example: '07:00', description: 'When to send the daily summary, in the user\'s timezone'),
+                    new OA\Property(property: 'taskDueSoon', type: 'boolean', description: 'Alert before tasks that have a due time'),
+                    new OA\Property(property: 'dueSoonHours', type: 'integer', enum: [1, 2, 4, 8, 12, 24, 48]),
+                    new OA\Property(property: 'quietHoursEnabled', type: 'boolean'),
+                    new OA\Property(property: 'quietHoursStart', type: 'string', example: '22:00'),
+                    new OA\Property(property: 'quietHoursEnd', type: 'string', example: '08:00'),
                 ]
             )
         ),
