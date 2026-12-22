@@ -73,7 +73,7 @@ function searchComponent() {
                 window.location.href = window.apiUrl('/tasks?projectId=' + this.results.projects[projectIndex].id);
             } else {
                 const tagIndex = this.selectedIndex - taskCount - projectCount;
-                window.location.href = window.apiUrl('/tasks?tagIds[]=' + this.results.tags[tagIndex].id);
+                window.location.href = window.apiUrl('/tasks?tag=' + this.results.tags[tagIndex].id);
             }
         },
 

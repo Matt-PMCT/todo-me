@@ -114,6 +114,75 @@ class TaskListControllerTest extends ApiTestCase
         $this->assertSelectorTextNotContains('body', 'Task in Project Two');
     }
 
+    public function testTaskListFiltersByTag(): void
+    {
+        $user = $this->createUser();
+        $tag = $this->createTag($user, 'errands');
+        $this->createTask($user, 'Tagged Task')->addTag($tag);
+        $this->createTask($user, 'Plain Task');
+        $this->entityManager->flush();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/tasks?tag='.$tag->getId());
+
+        $this->assertSelectorTextContains('h1', 'errands');
+        $this->assertSelectorTextContains('body', 'Tagged Task');
+        $this->assertSelectorTextNotContains('body', 'Plain Task');
+        $this->assertSelectorExists('#filter_tag option[selected][value="'.$tag->getId().'"]');
+
+        // "All tags" in the filter form sends an empty value
+        $this->client->request('GET', '/tasks?tag=');
+
+        $this->assertSelectorTextContains('body', 'Tagged Task');
+        $this->assertSelectorTextContains('body', 'Plain Task');
+    }
+
+    public function testTaskListRejectsTagsThatAreNotTheUsers(): void
+    {
+        $user = $this->createUser('user1@example.com');
+        $otherTag = $this->createTag($this->createUser('user2@example.com'), 'private');
+        $this->client->loginUser($user);
+
+        foreach (['not-a-uuid', '00000000-0000-4000-8000-000000000000', (string) $otherTag->getId()] as $tagId) {
+            $this->client->request('GET', '/tasks?tag='.$tagId);
+
+            $this->assertResponseStatusCode(Response::HTTP_NOT_FOUND, $this->client->getResponse());
+        }
+    }
+
+    public function testTaskListFiltersByRecurring(): void
+    {
+        $user = $this->createUser();
+        $this->createTask($user, 'Repeating Task')->setIsRecurring(true);
+        $this->createTask($user, 'One-off Task');
+        $this->entityManager->flush();
+        $this->client->loginUser($user);
+
+        // [value, shows repeating, shows one-off, selected option]
+        foreach ([['', true, true, null], ['1', true, false, '1'], ['0', false, true, '0']] as [$value, $repeating, $oneOff, $selected]) {
+            $crawler = $this->client->request('GET', '/tasks?priority='.Task::PRIORITY_DEFAULT.'&isRecurring='.$value);
+            $titles = $crawler->filter('[data-task-item] h3')->each(fn ($title) => trim($title->text()));
+
+            $this->assertSame($repeating, in_array('Repeating Task', $titles, true));
+            $this->assertSame($oneOff, in_array('One-off Task', $titles, true));
+
+            $option = $crawler->filter('#filter_recurring option[selected]');
+            $this->assertSame($selected, $option->count() > 0 ? $option->attr('value') : null);
+        }
+    }
+
+    public function testFilterFormKeepsOnlyAChosenSort(): void
+    {
+        $user = $this->createUser();
+        $this->client->loginUser($user);
+
+        $this->client->request('GET', '/tasks?sort=title_az');
+        $this->assertSelectorExists('input[type="hidden"][name="sort"][value="title_az"]');
+
+        $this->client->request('GET', '/tasks');
+        $this->assertSelectorNotExists('input[name="sort"]');
+    }
+
     public function testCreateTaskWithValidData(): void
     {
         $user = $this->createUser();

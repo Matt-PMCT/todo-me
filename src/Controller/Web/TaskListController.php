@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * Controller for web task list operations.
@@ -47,6 +48,12 @@ class TaskListController extends AbstractController
         // Issue #46: Accept both 'project' and 'projectId' parameter names
         $projectId = $request->query->get('projectId') ?? $request->query->get('project');
         $isRecurring = $request->query->get('isRecurring');
+        // Issue #218: the ID is checked first because PostgreSQL rejects malformed ones with an error
+        $tagId = $request->query->getString('tag');
+        $selectedTag = Uuid::isValid($tagId) ? $this->tagRepository->findOneByOwnerAndId($user, $tagId) : null;
+        if ($tagId !== '' && $selectedTag === null) {
+            throw $this->createNotFoundException('Tag not found');
+        }
         // Issue #39: Show/hide completed tasks toggle (defaults to hiding completed)
         $showCompleted = $request->query->getBoolean('showCompleted', false);
 
@@ -55,6 +62,7 @@ class TaskListController extends AbstractController
             'priority' => $priority ? (int) $priority : null,
             'projectId' => $projectId ?: null,
             'isRecurring' => $isRecurring !== null && $isRecurring !== '' ? filter_var($isRecurring, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null,
+            'tagIds' => $selectedTag !== null ? [$tagId] : [],
         ];
 
         // Build sort request: URL param > user's default preset > system default
@@ -118,6 +126,7 @@ class TaskListController extends AbstractController
         return $this->render('task/list.html.twig', [
             'tasks' => $tasks,
             'projects' => $projects,
+            'tags' => $this->tagRepository->findByOwner($user),
             'currentFilters' => $filters,
             'currentSortPreset' => $sortRequest->getPresetKey(),
             'groupByProject' => $groupByProject,
@@ -129,6 +138,7 @@ class TaskListController extends AbstractController
             'sidebar_tags_total' => $sidebarTagsTotal,
             'selected_project_id' => $projectId,
             'selected_project' => $selectedProject,
+            'selected_tag' => $selectedTag,
         ]);
     }
 

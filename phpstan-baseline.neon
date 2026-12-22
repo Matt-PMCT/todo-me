@@ -73,7 +73,7 @@ parameters:
 			path: src/Controller/Web/TaskListController.php
 
 		-
-			message: '#^Parameter \#2 \$filters of method App\\Repository\\TaskRepository\:\:createFilteredQueryBuilder\(\) expects array\{status\?\: string, priority\?\: int, projectId\?\: string, search\?\: string, dueBefore\?\: string, dueAfter\?\: string, tagIds\?\: array\<string\>\}, array\{status\: non\-falsy\-string\|null, priority\: int\|null, projectId\: non\-falsy\-string\|null, isRecurring\: bool\|null\} given\.$#'
+			message: '#^Parameter \#2 \$filters of method App\\Repository\\TaskRepository\:\:createFilteredQueryBuilder\(\) expects array\{status\?\: string, priority\?\: int, projectId\?\: string, search\?\: string, dueBefore\?\: string, dueAfter\?\: string, tagIds\?\: array\<string\>, isRecurring\?\: bool\|null\}, array\{status\: non\-falsy\-string\|null, priority\: int\|null, projectId\: non\-falsy\-string\|null, isRecurring\: bool\|null, tagIds\: array\{\}\|array\{string\}\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/Controller/Web/TaskListController.php
@@ -1423,7 +1423,7 @@ parameters:
 			path: tests/Functional/Api/TaskFilterApiTest.php
 
 		-
-			message: '#^Parameter \#2 \$filters of method App\\Repository\\TaskRepository\:\:createFilteredQueryBuilder\(\) expects array\{status\?\: string, priority\?\: int, projectId\?\: string, search\?\: string, dueBefore\?\: string, dueAfter\?\: string, tagIds\?\: array\<string\>\}, array\{tagIds\: array\{string\|null\}\} given\.$#'
+			message: '#^Parameter \#2 \$filters of method App\\Repository\\TaskRepository\:\:createFilteredQueryBuilder\(\) expects array\{status\?\: string, priority\?\: int, projectId\?\: string, search\?\: string, dueBefore\?\: string, dueAfter\?\: string, tagIds\?\: array\<string\>, isRecurring\?\: bool\|null\}, array\{tagIds\: array\{string\|null\}\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Functional/Api/TaskFilterApiTest.php
@@ -1909,6 +1909,12 @@ parameters:
 			path: tests/Functional/Web/TaskListControllerTest.php
 
 		-
+			message: '#^Cannot call method flush\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Functional/Web/TaskListControllerTest.php
+
+		-
 			message: '#^Cannot call method followRedirect\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
 			identifier: method.nonObject
 			count: 8
@@ -1935,7 +1941,7 @@ parameters:
 		-
 			message: '#^Cannot call method getResponse\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
 			identifier: method.nonObject
-			count: 32
+			count: 33
 			path: tests/Functional/Web/TaskListControllerTest.php
 
 		-
@@ -1953,13 +1959,13 @@ parameters:
 		-
 			message: '#^Cannot call method loginUser\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
 			identifier: method.nonObject
-			count: 27
+			count: 31
 			path: tests/Functional/Web/TaskListControllerTest.php
 
 		-
 			message: '#^Cannot call method request\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
 			identifier: method.nonObject
-			count: 42
+			count: 48
 			path: tests/Functional/Web/TaskListControllerTest.php
 
 		-
@@ -2173,19 +2179,19 @@ parameters:
 			path: tests/Integration/Repository/TaskRepositoryTest.php
 
 		-
-			message: '#^Parameter \#2 \$filters of method App\\Repository\\TaskRepository\:\:createFilteredQueryBuilder\(\) expects array\{status\?\: string, priority\?\: int, projectId\?\: string, search\?\: string, dueBefore\?\: string, dueAfter\?\: string, tagIds\?\: array\<string\>\}, array\{projectId\: string\|null\} given\.$#'
+			message: '#^Parameter \#2 \$filters of method App\\Repository\\TaskRepository\:\:createFilteredQueryBuilder\(\) expects array\{status\?\: string, priority\?\: int, projectId\?\: string, search\?\: string, dueBefore\?\: string, dueAfter\?\: string, tagIds\?\: array\<string\>, isRecurring\?\: bool\|null\}, array\{projectId\: string\|null\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Integration/Repository/TaskRepositoryTest.php
 
 		-
-			message: '#^Parameter \#2 \$filters of method App\\Repository\\TaskRepository\:\:createFilteredQueryBuilder\(\) expects array\{status\?\: string, priority\?\: int, projectId\?\: string, search\?\: string, dueBefore\?\: string, dueAfter\?\: string, tagIds\?\: array\<string\>\}, array\{status\: ''pending'', priority\: 4, projectId\: string\|null\} given\.$#'
+			message: '#^Parameter \#2 \$filters of method App\\Repository\\TaskRepository\:\:createFilteredQueryBuilder\(\) expects array\{status\?\: string, priority\?\: int, projectId\?\: string, search\?\: string, dueBefore\?\: string, dueAfter\?\: string, tagIds\?\: array\<string\>, isRecurring\?\: bool\|null\}, array\{status\: ''pending'', priority\: 4, projectId\: string\|null\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Integration/Repository/TaskRepositoryTest.php
 
 		-
-			message: '#^Parameter \#2 \$filters of method App\\Repository\\TaskRepository\:\:createFilteredQueryBuilder\(\) expects array\{status\?\: string, priority\?\: int, projectId\?\: string, search\?\: string, dueBefore\?\: string, dueAfter\?\: string, tagIds\?\: array\<string\>\}, array\{tagIds\: array\{string\|null\}\} given\.$#'
+			message: '#^Parameter \#2 \$filters of method App\\Repository\\TaskRepository\:\:createFilteredQueryBuilder\(\) expects array\{status\?\: string, priority\?\: int, projectId\?\: string, search\?\: string, dueBefore\?\: string, dueAfter\?\: string, tagIds\?\: array\<string\>, isRecurring\?\: bool\|null\}, array\{tagIds\: array\{string\|null\}\} given\.$#'
 			identifier: argument.type
 			count: 1
 			path: tests/Integration/Repository/TaskRepositoryTest.php
