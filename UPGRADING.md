@@ -6,6 +6,12 @@ To upgrade, run `./scripts/deploy/update-web.sh` on the server. It backs up the 
 
 ## December 2026
 
+### Password changes sign out other devices
+
+- Changing a password ends every other login. An emailed password **reset also deletes all named API tokens**, so MCP clients and scripts need new ones afterwards.
+- "Remember me" cookies from before the upgrade stop working, so you may have to sign in once more.
+- `POST /api/v1/users/me/tokens` now requires `currentPassword`.
+
 ### Two-factor authentication applies to the web login
 
 Accounts with two-factor authentication now need a code in the browser too, not just on the API. Anyone who lost their device can get a recovery link from the code page, which needs [working email](docs/DOCKER-PRODUCTION.md#email-and-reminders).

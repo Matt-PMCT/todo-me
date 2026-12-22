@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Security;
 
+use App\Repository\UserRepository;
 use App\Security\SessionApiAuthenticator;
 use App\Tests\Unit\UnitTestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -41,7 +42,7 @@ class SessionApiAuthenticatorTest extends UnitTestCase
         parent::setUp();
 
         $this->csrfTokenManager = $this->createMock(CsrfTokenManagerInterface::class);
-        $this->authenticator = new SessionApiAuthenticator($this->csrfTokenManager);
+        $this->authenticator = new SessionApiAuthenticator($this->csrfTokenManager, $this->createStub(UserRepository::class));
     }
 
     // =========================================================================

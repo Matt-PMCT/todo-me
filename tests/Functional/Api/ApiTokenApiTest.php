@@ -64,7 +64,7 @@ class ApiTokenApiTest extends ApiTestCase
             $user,
             'POST',
             '/api/v1/users/me/tokens',
-            ['name' => 'My Test Token']
+            ['currentPassword' => 'Password123', 'name' => 'My Test Token']
         );
 
         $this->assertResponseStatusCode(Response::HTTP_CREATED, $response);
@@ -96,7 +96,7 @@ class ApiTokenApiTest extends ApiTestCase
             'POST',
             '/api/v1/users/me/tokens',
             [
-                'name' => 'Scoped Token',
+                'currentPassword' => 'Password123', 'name' => 'Scoped Token',
                 'scopes' => ['read', 'write'],
             ]
         );
@@ -119,7 +119,7 @@ class ApiTokenApiTest extends ApiTestCase
             'POST',
             '/api/v1/users/me/tokens',
             [
-                'name' => 'Expiring Token',
+                'currentPassword' => 'Password123', 'name' => 'Expiring Token',
                 'expiresAt' => $expiresAt,
             ]
         );
@@ -139,7 +139,7 @@ class ApiTokenApiTest extends ApiTestCase
             $user,
             'POST',
             '/api/v1/users/me/tokens',
-            ['name' => 'Default Scopes Token']
+            ['currentPassword' => 'Password123', 'name' => 'Default Scopes Token']
         );
 
         $this->assertResponseStatusCode(Response::HTTP_CREATED, $response);
@@ -172,7 +172,7 @@ class ApiTokenApiTest extends ApiTestCase
             $user,
             'POST',
             '/api/v1/users/me/tokens',
-            ['name' => str_repeat('a', 101)]
+            ['currentPassword' => 'Password123', 'name' => str_repeat('a', 101)]
         );
 
         $this->assertResponseStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY, $response);
@@ -184,7 +184,7 @@ class ApiTokenApiTest extends ApiTestCase
         $response = $this->apiRequest(
             'POST',
             '/api/v1/users/me/tokens',
-            ['name' => 'Unauthorized Token']
+            ['currentPassword' => 'Password123', 'name' => 'Unauthorized Token']
         );
 
         $this->assertResponseStatusCode(Response::HTTP_UNAUTHORIZED, $response);
@@ -203,7 +203,7 @@ class ApiTokenApiTest extends ApiTestCase
             $user,
             'POST',
             '/api/v1/users/me/tokens',
-            ['name' => 'Auth Test Token']
+            ['currentPassword' => 'Password123', 'name' => 'Auth Test Token']
         );
 
         $data = $this->getResponseData($createResponse);
@@ -235,7 +235,7 @@ class ApiTokenApiTest extends ApiTestCase
             'POST',
             '/api/v1/users/me/tokens',
             [
-                'name' => 'Expired Token',
+                'currentPassword' => 'Password123', 'name' => 'Expired Token',
                 'expiresAt' => $expiresAt,
             ]
         );
@@ -267,7 +267,7 @@ class ApiTokenApiTest extends ApiTestCase
             $user,
             'POST',
             '/api/v1/users/me/tokens',
-            ['name' => 'Token to Revoke']
+            ['currentPassword' => 'Password123', 'name' => 'Token to Revoke']
         );
 
         $data = $this->getResponseData($createResponse);
@@ -295,7 +295,7 @@ class ApiTokenApiTest extends ApiTestCase
             $user,
             'POST',
             '/api/v1/users/me/tokens',
-            ['name' => 'Will Be Revoked']
+            ['currentPassword' => 'Password123', 'name' => 'Will Be Revoked']
         );
 
         $data = $this->getResponseData($createResponse);
@@ -343,7 +343,7 @@ class ApiTokenApiTest extends ApiTestCase
             $user1,
             'POST',
             '/api/v1/users/me/tokens',
-            ['name' => 'User1 Token']
+            ['currentPassword' => 'Password123', 'name' => 'User1 Token']
         );
 
         $tokenId = $this->getResponseData($createResponse)['token']['id'];
@@ -430,7 +430,7 @@ class ApiTokenApiTest extends ApiTestCase
                 $user,
                 'POST',
                 '/api/v1/users/me/tokens',
-                ['name' => 'Bad scopes', 'scopes' => $scopes]
+                ['currentPassword' => 'Password123', 'name' => 'Bad scopes', 'scopes' => $scopes]
             );
 
             $this->assertResponseStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY, $response);
@@ -488,7 +488,7 @@ class ApiTokenApiTest extends ApiTestCase
             $user,
             'POST',
             '/api/v1/users/me/tokens',
-            ['name' => 'Prefix Test Token']
+            ['currentPassword' => 'Password123', 'name' => 'Prefix Test Token']
         );
 
         $data = $this->getResponseData($response);
@@ -509,7 +509,7 @@ class ApiTokenApiTest extends ApiTestCase
             $user,
             'POST',
             '/api/v1/users/me/tokens',
-            ['name' => 'Listed Token']
+            ['currentPassword' => 'Password123', 'name' => 'Listed Token']
         );
 
         // List tokens
@@ -546,7 +546,7 @@ class ApiTokenApiTest extends ApiTestCase
             $user,
             'POST',
             '/api/v1/users/me/tokens',
-            ['name' => 'Plain Token Test']
+            ['currentPassword' => 'Password123', 'name' => 'Plain Token Test']
         );
 
         $createData = $this->getResponseData($createResponse);

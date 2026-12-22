@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Change password form in Settings
 - Optional encrypted storage for passwords with Symfony's secrets vault (see `docs/SECRETS.md`)
 - Daily summary email of tasks due today and overdue, at a time each user chooses (Issue #125)
 - MCP server with 16 tools, for local (stdio) and remote (HTTP) AI assistants including claude.ai (Issue #124)
@@ -34,6 +35,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Production deployment scripts
 
 ### Security
+- Changing or resetting a password now ends all other logins, on the web and the API. A reset also deletes named API tokens
+- Revoking a session through the API really ends it, and Settings has a button to sign out all other devices
+- Creating an API token requires the current password
 - The web login asks for the two-factor code, as the API already did, and code guesses are limited
 - Web logins are limited like API logins, and wrong passwords there count toward the account lockout. Using the API no longer resets the count, and a lock sends one email instead of many
 - Registration is off by default after the first account (`REGISTRATION_ENABLED`), new accounts get a verification email, and unverified addresses get no notification emails

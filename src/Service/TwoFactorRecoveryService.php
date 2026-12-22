@@ -70,8 +70,7 @@ final class TwoFactorRecoveryService
         // Disable 2FA
         $this->twoFactorService->disable($user);
 
-        // Invalidate API token
-        $user->setApiTokenHash(null);
+        $user->endAllLogins();
         $this->entityManager->flush();
 
         return true;

@@ -66,6 +66,8 @@ security:
                 lifetime: 2592000  # 30 days
                 path: /
                 always_remember_me: true
+                # Cookies stop working when either changes
+                signature_properties: [password, sessionVersion]
 
             # https://symfony.com/doc/current/security/impersonating_user.html
             # switch_user: true

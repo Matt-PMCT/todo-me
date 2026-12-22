@@ -9,6 +9,7 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -18,7 +19,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 #[ORM\Index(columns: ['api_token_hash'], name: 'idx_users_api_token_hash')]
 #[ORM\Index(columns: ['username'], name: 'idx_users_username')]
 #[ORM\HasLifecycleCallbacks]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     #[ORM\Id]
     #[ORM\Column(type: 'guid')]
@@ -58,6 +59,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $firstFailedLoginAt = null;
+
+    /**
+     * Raised to end every web session and remember-me cookie at once.
+     */
+    #[ORM\Column(type: Types::INTEGER, options: ['default' => 0])]
+    private int $sessionVersion = 0;
 
     #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
     private bool $twoFactorEnabled = false;
@@ -157,6 +164,31 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getRoles(): array
     {
         return ['ROLE_USER'];
+    }
+
+    /**
+     * Whether a user stored in a session still matches the database. If not, that session is over.
+     */
+    public function isEqualTo(UserInterface $user): bool
+    {
+        return $user instanceof self
+            && $user->email === $this->email
+            && $user->passwordHash === $this->passwordHash
+            && $user->sessionVersion === $this->sessionVersion;
+    }
+
+    public function getSessionVersion(): int
+    {
+        return $this->sessionVersion;
+    }
+
+    /**
+     * Ends all web sessions, remember-me cookies and the API login token. Named API tokens keep working.
+     */
+    public function endAllLogins(): void
+    {
+        $this->sessionVersion++;
+        $this->apiTokenHash = null;
     }
 
     /**

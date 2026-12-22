@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Security;
 
+use App\Entity\User;
+use App\Repository\UserRepository;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -34,6 +36,7 @@ final class SessionApiAuthenticator extends AbstractAuthenticator
 
     public function __construct(
         private readonly CsrfTokenManagerInterface $csrfTokenManager,
+        private readonly UserRepository $userRepository,
     ) {
     }
 
@@ -109,8 +112,15 @@ final class SessionApiAuthenticator extends AbstractAuthenticator
             throw new AuthenticationException('No user identifier in session');
         }
 
+        // The web firewall makes the same check on page loads: a password change or "sign out" ends the session
+        $sessionUser = $token->getUser();
+
         return new SelfValidatingPassport(
-            new UserBadge($userIdentifier)
+            new UserBadge($userIdentifier, function (string $email) use ($sessionUser): ?User {
+                $user = $this->userRepository->findByEmail($email);
+
+                return $user !== null && $sessionUser !== null && $user->isEqualTo($sessionUser) ? $user : null;
+            })
         );
     }
 

@@ -40,6 +40,19 @@ class ApiTokenRepository extends ServiceEntityRepository
     }
 
     /**
+     * Delete all tokens owned by a user.
+     */
+    public function deleteByOwner(User $user): void
+    {
+        $this->createQueryBuilder('t')
+            ->delete()
+            ->where('t.owner = :owner')
+            ->setParameter('owner', $user)
+            ->getQuery()
+            ->execute();
+    }
+
+    /**
      * Find a token by its hash.
      */
     public function findByTokenHash(string $tokenHash): ?ApiToken

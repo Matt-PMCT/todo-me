@@ -116,7 +116,7 @@ Get the authenticated user's information.
 PATCH /auth/me/password
 ```
 
-Change the authenticated user's password.
+Change the authenticated user's password. This signs out every browser and ends the login token, including the one used for this request. Named tokens keep working.
 
 **Request Body:**
 | Field | Type | Required | Description |
@@ -145,6 +145,7 @@ POST /users/me/tokens
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `name` | string | Yes | Up to 100 characters |
+| `currentPassword` | string | Yes | The account's password |
 | `scopes` | string[] | No | Any of `read`, `write`, `delete`, `*`. Defaults to `["*"]` (full access) |
 | `expiresAt` | string | No | ISO-8601 date and time. Never expires if omitted |
 

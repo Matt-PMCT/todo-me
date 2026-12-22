@@ -34,6 +34,9 @@ final class SessionService
      */
     public function createSession(User $user, string $apiToken, Request $request): UserSession
     {
+        // Each login replaces the user's login token, so earlier sessions are over
+        $this->sessionRepository->deleteByOwner($user);
+
         $session = new UserSession();
         $session->setOwner($user);
         $session->setTokenHash(hash('sha256', $apiToken));
@@ -81,12 +84,16 @@ final class SessionService
             throw ForbiddenException::notOwner('Session');
         }
 
+        if ($session->getTokenHash() === $user->getApiTokenHash()) {
+            $user->setApiTokenHash(null);
+        }
+
         $this->entityManager->remove($session);
         $this->entityManager->flush();
     }
 
     /**
-     * Revokes all sessions for a user except the current one.
+     * Revokes all logins for a user except the current one, including web sessions.
      *
      * @param User   $user         The user
      * @param string $currentToken The current API token (plain text)
@@ -96,8 +103,24 @@ final class SessionService
     public function revokeOtherSessions(User $user, string $currentToken): int
     {
         $currentTokenHash = hash('sha256', $currentToken);
+        $loginTokenHash = $user->getApiTokenHash();
+
+        $user->endAllLogins();
+        if ($loginTokenHash === $currentTokenHash) {
+            $user->setApiTokenHash($loginTokenHash);
+        }
+        $this->entityManager->flush();
 
         return $this->sessionRepository->deleteByOwnerExcept($user, $currentTokenHash);
+    }
+
+    /**
+     * Moves a session to the token that replaced its old one.
+     */
+    public function replaceToken(string $oldToken, string $newToken): void
+    {
+        $this->sessionRepository->findByTokenHash(hash('sha256', $oldToken))?->setTokenHash(hash('sha256', $newToken));
+        $this->entityManager->flush();
     }
 
     /**

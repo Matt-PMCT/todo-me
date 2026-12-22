@@ -6,6 +6,7 @@ namespace App\Service;
 
 use App\Entity\User;
 use App\Exception\ValidationException;
+use App\Repository\ApiTokenRepository;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
@@ -17,6 +18,7 @@ final class PasswordResetService
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly UserRepository $userRepository,
+        private readonly ApiTokenRepository $apiTokenRepository,
         private readonly EmailService $emailService,
         private readonly TokenGenerator $tokenGenerator,
         private readonly PasswordPolicyValidator $passwordPolicyValidator,
@@ -99,8 +101,9 @@ final class PasswordResetService
         // The owner has proven access to the mailbox, so a lock no longer protects anything
         $user->resetFailedLoginAttempts();
 
-        // Invalidate API token (security measure)
-        $user->setApiTokenHash(null);
+        // A reset often follows a break-in, so end every kind of access
+        $user->endAllLogins();
+        $this->apiTokenRepository->deleteByOwner($user);
 
         $this->entityManager->flush();
 
