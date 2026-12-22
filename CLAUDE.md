@@ -50,6 +50,8 @@ The script only reports; it never deploys.
 
 **Backups:** `scripts/backup.sh` dumps PostgreSQL to `backups/` (30 days kept) before every deploy and daily from the deploy user's crontab; `scripts/restore.sh <timestamp>` restores one. See `docs/DOCKER-PRODUCTION.md` (Backups).
 
+**Email & reminders:** a cron job on the server runs `app:reminders:process` every 10 minutes. It sends each user's daily summary (at `summaryTime`, in their timezone) and due soon alerts. Sending is synchronous: there is no queue or worker, and a failed email is retried on the next run. Due dates are calendar dates, so compare them as `Y-m-d` with today in the owner's timezone, never as instants. Setup is in `docs/DOCKER-PRODUCTION.md` (Email and Reminders).
+
 **Upgrade notes:** a change that existing installations must act on (config, tokens, scripts, removed behaviour) also goes in `UPGRADING.md`.
 
 ### Testing

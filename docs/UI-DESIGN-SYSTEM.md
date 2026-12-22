@@ -947,6 +947,14 @@ assets/styles/
     └── quick-add.css          # Complex component styles
 ```
 
+### 13.5 Emails
+
+All emails extend `templates/email/base.html.twig`, which repeats the colors above as plain CSS because email clients can't load Tailwind.
+
+- Put new styles in the base template, with a matching rule in its `prefers-color-scheme: dark` block
+- Use the existing classes: `panel` (text emails), `task` (one card per task), `badge`, `button`, `warning`, `muted`
+- Keep the layout to simple stacked blocks. Many email clients don't support flexbox, grid or scripts
+
 ---
 
 ## 14. Quality Checklist
@@ -1092,3 +1100,4 @@ Before shipping any UI component, verify:
 |---------|------|--------|---------|
 | 1.0 | 2026-01-24 | Initial | Initial design system documentation |
 | 1.1 | 2026-01-26 | Claude | Migrated primary color from indigo to teal, added dark mode support |
+| 1.2 | 2026-12-21 | Claude | Added email guidelines |

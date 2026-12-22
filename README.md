@@ -13,6 +13,7 @@ A self-hosted task management application with REST API and web UI, built with S
 - **Advanced Filtering**: Filter by status, priority, project, tags, due date, and more
 - **Saved Filters**: Save and reuse complex filter combinations
 - **Full-Text Search**: Search across task titles and descriptions
+- **Daily Summary Email**: One email a day with tasks due today and overdue, at a time each user chooses
 - **Batch Operations**: Perform bulk updates on multiple tasks
 - **Undo Support**: Undo task updates and deletions within 60 seconds
 - **REST API**: Complete API for integration with external tools and AI agents
@@ -292,6 +293,7 @@ See [docs/DOCKER-PRODUCTION.md](docs/DOCKER-PRODUCTION.md) for detailed producti
 - [ ] Enable SSL/TLS
 - [ ] Set up monitoring
 - [ ] Schedule daily backups ([how](docs/DOCKER-PRODUCTION.md#backups))
+- [ ] Set up email and the reminder job ([how](docs/DOCKER-PRODUCTION.md#email-and-reminders))
 
 ## Configuration
 
@@ -305,6 +307,9 @@ See [docs/DOCKER-PRODUCTION.md](docs/DOCKER-PRODUCTION.md) for detailed producti
 | `REDIS_URL` | Redis connection string | - |
 | `CORS_ALLOW_ORIGIN` | CORS allowed origins regex | `^https?://localhost` |
 | `API_TOKEN_TTL_HOURS` | API token lifetime in hours | `48` |
+| `APP_URL` | Public URL, used for links in emails | `http://localhost:8083` |
+| `MAILER_DSN` | Outgoing mail server | `null://null` (no email is sent) |
+| `MAIL_FROM_ADDRESS` | Sender address for emails | `noreply@todo-me.local` |
 | `SENTRY_DSN` | Sentry error tracking DSN | - |
 
 ## Security
