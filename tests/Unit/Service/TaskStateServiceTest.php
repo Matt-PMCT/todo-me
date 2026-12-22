@@ -8,6 +8,7 @@ use App\Entity\Tag;
 use App\Entity\Task;
 use App\Repository\ProjectRepository;
 use App\Repository\TagRepository;
+use App\Repository\TaskRepository;
 use App\Service\TaskStateService;
 use App\Tests\Unit\UnitTestCase;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -28,6 +29,7 @@ class TaskStateServiceTest extends UnitTestCase
         $this->service = new TaskStateService(
             $this->projectRepository,
             $this->tagRepository,
+            $this->createStub(TaskRepository::class),
         );
     }
 

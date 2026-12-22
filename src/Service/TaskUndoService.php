@@ -91,7 +91,7 @@ final class TaskUndoService implements TaskUndoServiceInterface
         }
 
         // Store full state for undo
-        $previousState = $this->taskStateService->serializeTaskState($task);
+        $previousState = $this->taskStateService->serializeDeletedTask($task);
 
         return $this->undoService->createUndoToken(
             userId: $ownerId,
@@ -159,7 +159,7 @@ final class TaskUndoService implements TaskUndoServiceInterface
         }
 
         return match ($undoToken->action) {
-            UndoAction::DELETE->value => $this->performUndoDelete($user, $undoToken),
+            UndoAction::DELETE->value => $this->restoreDeletedTask($user, $undoToken->previousState),
             UndoAction::UPDATE->value, UndoAction::STATUS_CHANGE->value => $this->performUndoUpdate($undoToken),
             default => throw InvalidUndoTokenException::unknownAction($undoToken->action),
         };
@@ -191,7 +191,7 @@ final class TaskUndoService implements TaskUndoServiceInterface
             throw InvalidUndoTokenException::wrongActionType('delete');
         }
 
-        return $this->performUndoDelete($user, $undoToken);
+        return $this->restoreDeletedTask($user, $undoToken->previousState);
     }
 
     /**
@@ -225,15 +225,23 @@ final class TaskUndoService implements TaskUndoServiceInterface
     }
 
     /**
-     * Performs the actual delete undo operation.
+     * Restores a deleted task with its subtasks, original IDs and place in a series.
+     *
+     * @param array<string, mixed> $state The state from TaskStateServiceInterface::serializeDeletedTask()
      */
-    private function performUndoDelete(User $user, UndoToken $undoToken): Task
+    public function restoreDeletedTask(User $user, array $state): Task
     {
-        // Restore the task from previous state
-        $task = $this->taskStateService->restoreTaskFromState($user, $undoToken->previousState);
-
+        $task = $this->taskStateService->restoreTaskFromState($user, $state);
         $this->entityManager->persist($task);
         $this->entityManager->flush();
+
+        foreach ($state['subtasks'] ?? [] as $subtaskState) {
+            $this->restoreDeletedTask($user, $subtaskState);
+        }
+
+        if (!empty($state['followerIds'])) {
+            $this->taskRepository->setOriginalTask($task, $state['followerIds']);
+        }
 
         return $task;
     }

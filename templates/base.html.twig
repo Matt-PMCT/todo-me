@@ -453,9 +453,15 @@
         setTimeout(() => {
             {% for label, messages in flashMessages %}
                 {% for message in messages %}
-                    if (window.showToast) {
-                        window.showToast({{ message|json_encode|raw }}, {{ label|json_encode|raw }});
+                    {% if message.undoToken|default %}
+                    if (window.showToastWithUndo) {
+                        window.showToastWithUndo({{ message.message|json_encode|raw }}, {{ label|json_encode|raw }}, {{ message.undoToken|json_encode|raw }}, undefined, 30000);
                     }
+                    {% else %}
+                    if (window.showToast) {
+                        window.showToast({{ (message.message ?? message)|json_encode|raw }}, {{ label|json_encode|raw }});
+                    }
+                    {% endif %}
                 {% endfor %}
             {% endfor %}
         }, 100);

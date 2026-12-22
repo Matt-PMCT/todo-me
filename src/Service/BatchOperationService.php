@@ -18,6 +18,7 @@ use App\Exception\ForbiddenException;
 use App\Exception\ValidationException;
 use App\Interface\OwnershipCheckerInterface;
 use App\Interface\TaskStateServiceInterface;
+use App\Interface\TaskUndoServiceInterface;
 use App\Repository\TaskRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -37,6 +38,7 @@ final class BatchOperationService
         private readonly TaskRepository $taskRepository,
         private readonly EntityManagerInterface $entityManager,
         private readonly TaskStateServiceInterface $taskStateService,
+        private readonly TaskUndoServiceInterface $taskUndoService,
         private readonly UndoService $undoService,
         private readonly LoggerInterface $logger,
         private readonly OwnershipCheckerInterface $ownershipChecker,
@@ -259,7 +261,7 @@ final class BatchOperationService
         $task = $this->taskService->findByIdOrFail($operation->taskId, $user);
         $taskId = $task->getId();
 
-        $state = $this->taskStateService->serializeTaskState($task);
+        $state = $this->taskStateService->serializeDeletedTask($task);
 
         $this->taskService->delete($task);
 
@@ -427,9 +429,7 @@ final class BatchOperationService
      */
     private function undoDelete(User $user, array $state): void
     {
-        $task = $this->taskStateService->restoreTaskFromState($user, $state);
-        $this->entityManager->persist($task);
-        $this->entityManager->flush();
+        $this->taskUndoService->restoreDeletedTask($user, $state);
     }
 
     /**

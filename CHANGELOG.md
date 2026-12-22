@@ -51,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reminders are sent directly by a cron job instead of through a message queue, which never worked. Due soon alerts are only for tasks with a due time, and wait until quiet hours end
 
 ### Fixed
+- Undoing a delete brings back subtasks, the parent, the repeating series and the original IDs. The website now offers Undo after deleting a task
 - A change reported as failed in a batch is no longer partly saved, and batch undo covers only what succeeded
 - Clearing a due date or project through MCP works instead of setting today's date or failing
 - Empty or impossible dates and empty IDs are rejected instead of becoming another date or a server error

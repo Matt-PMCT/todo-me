@@ -511,7 +511,7 @@ Partial update - only include fields to change.
 DELETE /tasks/{id}
 ```
 
-**Response includes `undoToken`** for restoring the task.
+**Response includes `undoToken`** for restoring the task with its subtasks and original IDs. Deleting a task deletes its subtasks.
 
 ---
 

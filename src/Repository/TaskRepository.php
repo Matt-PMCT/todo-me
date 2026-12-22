@@ -740,6 +740,40 @@ class TaskRepository extends ServiceEntityRepository
     }
 
     /**
+     * Finds the later tasks of the repeating series that a task started.
+     *
+     * @return string[]
+     */
+    public function findIdsByOriginalTask(Task $task): array
+    {
+        return $this->createQueryBuilder('t')
+            ->select('t.id')
+            ->where('t.originalTask = :task')
+            ->setParameter('task', $task)
+            ->getQuery()
+            ->getSingleColumnResult();
+    }
+
+    /**
+     * Reconnects later tasks to the first task of their series, without marking them as edited.
+     *
+     * @param string[] $taskIds
+     */
+    public function setOriginalTask(Task $originalTask, array $taskIds): void
+    {
+        $this->createQueryBuilder('t')
+            ->update()
+            ->set('t.originalTask', ':original')
+            ->where('t.id IN (:ids)')
+            ->andWhere('t.owner = :owner')
+            ->setParameter('original', $originalTask)
+            ->setParameter('ids', $taskIds)
+            ->setParameter('owner', $originalTask->getOwner())
+            ->getQuery()
+            ->execute();
+    }
+
+    /**
      * Uses a subquery: filtering the joined tags would load tasks without their other tags.
      *
      * @param string[] $tagIds

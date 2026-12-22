@@ -112,7 +112,7 @@ class TaskUndoServiceTest extends UnitTestCase
 
         $this->taskStateService
             ->expects($this->once())
-            ->method('serializeTaskState')
+            ->method('serializeDeletedTask')
             ->with($task)
             ->willReturn($serializedState);
 

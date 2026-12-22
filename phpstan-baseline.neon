@@ -247,12 +247,6 @@ parameters:
 			path: src/Entity/Tag.php
 
 		-
-			message: '#^Property App\\Entity\\Task\:\:\$id \(string\|null\) is never assigned string so it can be removed from the property type\.$#'
-			identifier: property.unusedType
-			count: 1
-			path: src/Entity/Task.php
-
-		-
 			message: '#^Cannot call method getTimestamp\(\) on DateTimeImmutable\|null\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -1427,6 +1421,66 @@ parameters:
 			identifier: missingType.parameter
 			count: 1
 			path: tests/Functional/Api/TwoFactorSetupApiTest.php
+
+		-
+			message: '#^Cannot call method clear\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Functional/Api/UndoDeleteTest.php
+
+		-
+			message: '#^Cannot call method find\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Api/UndoDeleteTest.php
+
+		-
+			message: '#^Cannot call method flush\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: tests/Functional/Api/UndoDeleteTest.php
+
+		-
+			message: '#^Cannot call method followRedirect\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Api/UndoDeleteTest.php
+
+		-
+			message: '#^Cannot call method getResponse\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Api/UndoDeleteTest.php
+
+		-
+			message: '#^Cannot call method loginUser\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Api/UndoDeleteTest.php
+
+		-
+			message: '#^Cannot call method request\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Api/UndoDeleteTest.php
+
+		-
+			message: '#^Cannot call method submit\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Api/UndoDeleteTest.php
+
+		-
+			message: '#^Offset 1 might not exist on array\{\}\|array\{non\-falsy\-string, non\-empty\-string\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: tests/Functional/Api/UndoDeleteTest.php
+
+		-
+			message: '#^Parameter \#1 \$id of method App\\Tests\\Functional\\Api\\UndoDeleteTest\:\:reload\(\) expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 13
+			path: tests/Functional/Api/UndoDeleteTest.php
 
 		-
 			message: '#^Cannot call method clear\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'

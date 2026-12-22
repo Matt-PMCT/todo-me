@@ -22,6 +22,13 @@ interface TaskStateServiceInterface
     public function serializeTaskState(Task $task): array;
 
     /**
+     * Serializes everything that deleting a task removes: the task, its subtasks and its place in a series.
+     *
+     * @return array<string, mixed> State for TaskUndoServiceInterface::restoreDeletedTask()
+     */
+    public function serializeDeletedTask(Task $task): array;
+
+    /**
      * Serializes only the status-related state for undo operations.
      *
      * @param Task $task The task to serialize
