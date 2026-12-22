@@ -18,6 +18,7 @@ docker compose -f docker/docker-compose.yml up -d           # Start services
 docker compose -f docker/docker-compose.yml exec php bash   # Enter PHP container
 composer install                                             # Install deps (in container)
 php bin/console cache:clear                                  # Clear cache (in container)
+composer tailwind:build                                      # Build the stylesheet (needed after using new Tailwind classes)
 php bin/console importmap:install && php bin/console asset-map:compile --env=prod                 # Compile assets (REQUIRED for production)
 ```
 
@@ -239,7 +240,7 @@ Trust that frameworks and libraries work correctly. Focus tests on business logi
 All frontend work must follow the UI Design System documented in `docs/UI-DESIGN-SYSTEM.md`. Key principles:
 
 **Styling:**
-- Use Tailwind CSS utility classes directly (avoid `@apply`)
+- Use Tailwind CSS utility classes directly (avoid `@apply`). The stylesheet `assets/styles/tailwind.css` is generated and gitignored; every deploy rebuilds it. Tailwind finds only complete class names in templates, JS and `src/`, so never assemble one from parts
 - Follow the established color tokens: teal-600 primary, semantic status colors
 - Typography: system font stack, text-sm default, font-semibold for buttons
 - **Dark Mode:** Always include `dark:` variants for new styles (dark mode is class-based)

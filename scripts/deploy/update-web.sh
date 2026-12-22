@@ -264,8 +264,8 @@ if $COMPOSE_CMD exec -T php test -f /usr/local/etc/php-fpm.d/zz-www-user.conf; t
     # container that gets CHOWN only for this step. Only mis-owned files are touched, so this is a
     # silent no-op once everything belongs to www.
     if ! $COMPOSE_CMD run --rm --no-deps -T -u root --cap-add CHOWN --entrypoint sh php -c \
-        'rc=0; for d in var vendor assets/vendor public/assets public/build; do [ -e "$d" ] || continue; find "$d" ! -user www -exec chown www:www {} + || rc=1; done; exit $rc'; then
-        warning "Could not fix file ownership of var/, vendor/, assets/vendor/ or public/ - composer or cache steps may fail. Fix on the host: sudo chown -R $(id -un):$(id -gn) var vendor assets/vendor public/assets public/build"
+        'rc=0; for d in var vendor assets/styles assets/vendor public/assets; do [ -e "$d" ] || continue; find "$d" ! -user www -exec chown www:www {} + || rc=1; done; exit $rc'; then
+        warning "Could not fix file ownership of var/, vendor/, assets/ or public/assets/ - composer or cache steps may fail. Fix on the host: sudo chown -R $(id -un):$(id -gn) var vendor assets/styles assets/vendor public/assets"
     fi
 else
     EXEC_USER=root
@@ -297,6 +297,9 @@ $APP_EXEC php bin/console doctrine:migrations:migrate --no-interaction --env=pro
     || error "A database migration failed; its error is above. The new code is already in place, so the site may show errors until this is fixed."
 
 # Step 6: Compile assets
+log "Building the stylesheet..."
+$APP_EXEC tailwindcss -i assets/styles/app.css -o assets/styles/tailwind.css --minify
+
 log "Compiling asset map..."
 # Downloads JavaScript packages newly added to importmap.php (composer install is often skipped)
 $APP_EXEC php bin/console importmap:install --env=prod

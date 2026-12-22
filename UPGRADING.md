@@ -6,6 +6,18 @@ To upgrade, run `./scripts/deploy/update-web.sh` on the server. It backs up the 
 
 ## December 2026
 
+### The stylesheet is built during each deploy
+
+`public/build/tailwind.css` is no longer in git. For this one update, pull before you run the deploy script; otherwise the old script runs and the site has no styling until you deploy again:
+
+```bash
+git checkout public/build/tailwind.css   # discards a copy you built by hand, which would block the pull
+git pull
+./scripts/deploy/update-web.sh
+```
+
+If you deploy without the script, run `composer tailwind:build` in the PHP container before `asset-map:compile`.
+
 ### Task dates must be real ISO dates
 
 Creating or updating a task through the API now rejects an empty `dueDate`, impossible dates such as `2026-02-30`, and words such as `tomorrow`. Use `clearDueDate` to remove a date. The reschedule endpoint still accepts words.

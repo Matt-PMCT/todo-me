@@ -99,8 +99,8 @@
             "@phpstan",
             "@cs-check"
         ],
-        "tailwind:build": "tailwindcss -i ./assets/styles/app.css -o ./public/build/tailwind.css --minify",
-        "tailwind:watch": "tailwindcss -i ./assets/styles/app.css -o ./public/build/tailwind.css --watch"
+        "tailwind:build": "tailwindcss -i ./assets/styles/app.css -o ./assets/styles/tailwind.css --minify",
+        "tailwind:watch": "tailwindcss -i ./assets/styles/app.css -o ./assets/styles/tailwind.css --watch"
     },
     "conflict": {
         "symfony/cache": ">=8.0",
