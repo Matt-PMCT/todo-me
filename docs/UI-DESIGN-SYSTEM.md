@@ -373,11 +373,12 @@ Large:   px-6 py-3 text-base
 
 **Tag Badge**
 ```html
-<span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5
-             text-xs bg-teal-50 text-teal-600">
-  <svg class="w-3 h-3">...</svg>
-  Tag Name
-</span>
+<!-- Task cards link it to /tasks?tag=<id>; the edit window adds a remove button instead -->
+<a class="inline-flex max-w-40 items-center gap-1 rounded-full px-2 py-0.5 text-xs
+          bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300">
+  <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: {tag color}"></span>
+  <span class="truncate">Tag Name</span>
+</a>
 ```
 
 ### 5.5 Dropdowns

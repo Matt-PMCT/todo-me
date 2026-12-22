@@ -863,6 +863,26 @@ class TaskRepository extends ServiceEntityRepository
     }
 
     /**
+     * Loads the tags of these tasks in one query, instead of one query per task when they are shown.
+     *
+     * @param Task[] $tasks
+     *
+     * @return Task[] The same tasks
+     */
+    public function withTags(array $tasks): array
+    {
+        $this->createQueryBuilder('t')
+            ->select('t', 'tag')
+            ->leftJoin('t.tags', 'tag')
+            ->where('t IN (:tasks)')
+            ->setParameter('tasks', $tasks)
+            ->getQuery()
+            ->getResult();
+
+        return $tasks;
+    }
+
+    /**
      * Creates a QueryBuilder for tasks due today or overdue (excludes completed).
      */
     public function createTodayTasksQueryBuilder(User $owner, ?TaskSortRequest $sortRequest = null): QueryBuilder

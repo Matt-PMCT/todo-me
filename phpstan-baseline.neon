@@ -1975,9 +1975,15 @@ parameters:
 			path: tests/Functional/Web/TaskListControllerTest.php
 
 		-
+			message: '#^Cannot call method clear\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/TaskViewControllerTest.php
+
+		-
 			message: '#^Cannot call method flush\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
 			identifier: method.nonObject
-			count: 2
+			count: 3
 			path: tests/Functional/Web/TaskViewControllerTest.php
 
 		-
@@ -1989,13 +1995,13 @@ parameters:
 		-
 			message: '#^Cannot call method loginUser\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
 			identifier: method.nonObject
-			count: 28
+			count: 29
 			path: tests/Functional/Web/TaskViewControllerTest.php
 
 		-
 			message: '#^Cannot call method request\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
 			identifier: method.nonObject
-			count: 33
+			count: 34
 			path: tests/Functional/Web/TaskViewControllerTest.php
 
 		-

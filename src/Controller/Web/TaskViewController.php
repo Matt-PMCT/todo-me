@@ -36,7 +36,7 @@ class TaskViewController extends AbstractController
         $user = $this->getUser();
 
         // Get today tasks (due today + overdue)
-        $tasks = $this->taskRepository->findTodayTasks($user);
+        $tasks = $this->taskRepository->withTags($this->taskRepository->findTodayTasks($user));
 
         // Group tasks: overdue first, then today
         $grouped = $this->taskGroupingService->groupByTimePeriod($tasks, $user);
@@ -60,7 +60,7 @@ class TaskViewController extends AbstractController
         $user = $this->getUser();
 
         // Get tasks due in next 14 days
-        $tasks = $this->taskRepository->findUpcomingTasks($user, 14);
+        $tasks = $this->taskRepository->withTags($this->taskRepository->findUpcomingTasks($user, 14));
 
         // Group by time period
         $grouped = $this->taskGroupingService->groupByTimePeriod($tasks, $user);
@@ -83,7 +83,7 @@ class TaskViewController extends AbstractController
         $user = $this->getUser();
 
         // Get overdue tasks
-        $tasks = $this->taskRepository->findOverdueByOwner($user);
+        $tasks = $this->taskRepository->withTags($this->taskRepository->findOverdueByOwner($user));
 
         // Group by severity
         $grouped = $this->taskGroupingService->groupBySeverity($tasks);
@@ -107,7 +107,7 @@ class TaskViewController extends AbstractController
         $user = $this->getUser();
 
         // Get tasks without due date
-        $tasks = $this->taskRepository->findTasksWithNoDueDate($user);
+        $tasks = $this->taskRepository->withTags($this->taskRepository->findTasksWithNoDueDate($user));
 
         // Get sidebar data - Issue #68: Limit sidebar tags
         $sidebarData = $this->getSidebarData($user);
@@ -126,7 +126,7 @@ class TaskViewController extends AbstractController
         $user = $this->getUser();
 
         // Get recent completed tasks
-        $tasks = $this->taskRepository->findCompletedTasksRecent($user, 100);
+        $tasks = $this->taskRepository->withTags($this->taskRepository->findCompletedTasksRecent($user, 100));
 
         // Get sidebar data - Issue #68: Limit sidebar tags
         $sidebarData = $this->getSidebarData($user);
