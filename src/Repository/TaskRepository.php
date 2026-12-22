@@ -64,7 +64,8 @@ class TaskRepository extends ServiceEntityRepository
      *     search?: string,
      *     dueBefore?: string,
      *     dueAfter?: string,
-     *     tagIds?: string[]
+     *     tagIds?: string[],
+     *     isRecurring?: bool|null
      * } $filters
      */
     public function createFilteredQueryBuilder(User $owner, array $filters = [], ?TaskSortRequest $sortRequest = null): QueryBuilder
@@ -115,6 +116,12 @@ class TaskRepository extends ServiceEntityRepository
             $this->whereHasAnyTag($qb, $filters['tagIds']);
         }
 
+        // Apply recurring filter
+        if (isset($filters['isRecurring'])) {
+            $qb->andWhere('t.isRecurring = :isRecurring')
+                ->setParameter('isRecurring', $filters['isRecurring']);
+        }
+
         // Apply search filter (simple LIKE search on title and description)
         if (isset($filters['search']) && $filters['search'] !== '') {
             $searchTerm = '%'.$filters['search'].'%';
@@ -145,7 +152,8 @@ class TaskRepository extends ServiceEntityRepository
      *     search?: string,
      *     dueBefore?: string,
      *     dueAfter?: string,
-     *     tagIds?: string[]
+     *     tagIds?: string[],
+     *     isRecurring?: bool|null
      * } $filters
      */
     public function findByOwnerPaginatedQueryBuilder(User $owner, array $filters = [], ?TaskSortRequest $sortRequest = null): QueryBuilder
@@ -1121,7 +1129,8 @@ class TaskRepository extends ServiceEntityRepository
      *     search?: string,
      *     dueBefore?: string,
      *     dueAfter?: string,
-     *     tagIds?: string[]
+     *     tagIds?: string[],
+     *     isRecurring?: bool|null
      * } $filters
      *
      * @return Task[]
