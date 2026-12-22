@@ -289,6 +289,8 @@ $APP_EXEC php bin/console doctrine:migrations:migrate --no-interaction --env=pro
 
 # Step 6: Compile assets
 log "Compiling asset map..."
+# Downloads JavaScript packages newly added to importmap.php (composer install is often skipped)
+$APP_EXEC php bin/console importmap:install --env=prod
 $APP_EXEC php bin/console asset-map:compile --env=prod
 
 # Step 7: Clear cache

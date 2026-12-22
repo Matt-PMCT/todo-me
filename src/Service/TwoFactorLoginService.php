@@ -6,6 +6,8 @@ namespace App\Service;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 
 final class TwoFactorLoginService
 {
@@ -16,6 +18,7 @@ final class TwoFactorLoginService
         private readonly TwoFactorService $twoFactorService,
         private readonly RedisService $redisService,
         private readonly UserRepository $userRepository,
+        private readonly RateLimiterFactory $twoFactorCodeLimiter,
     ) {
     }
 
@@ -71,17 +74,29 @@ final class TwoFactorLoginService
             return null;
         }
 
-        // Try TOTP verification first
-        if ($this->twoFactorService->verify($user, $code)) {
-            return $user;
+        return $this->verifyCode($user, $code) ? $user : null;
+    }
+
+    /**
+     * Check a TOTP or backup code, limiting guesses per account.
+     *
+     * @throws TooManyRequestsHttpException After too many incorrect codes
+     */
+    public function verifyCode(User $user, string $code): bool
+    {
+        $limiter = $this->twoFactorCodeLimiter->create($user->getId());
+        $limit = $limiter->consume();
+        if (!$limit->isAccepted()) {
+            throw new TooManyRequestsHttpException(max(0, $limit->getRetryAfter()->getTimestamp() - time()), 'Too many incorrect codes. Please try again later.');
         }
 
-        // Try backup code verification
-        if ($this->twoFactorService->verifyWithBackupCode($user, $code)) {
-            return $user;
+        if ($this->twoFactorService->verify($user, $code) || $this->twoFactorService->verifyWithBackupCode($user, $code)) {
+            $limiter->reset();
+
+            return true;
         }
 
-        return null;
+        return false;
     }
 
     private function buildChallengeKey(string $challengeToken): string

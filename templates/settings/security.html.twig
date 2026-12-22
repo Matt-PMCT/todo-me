@@ -388,9 +388,7 @@
     </div>
 </div>
 
-<script type="module">
-import QRCode from 'qrcode';
-
+<script>
 function securitySettings() {
     return {
         // Setup modal state
@@ -503,6 +501,8 @@ function securitySettings() {
 
         async generateQrCode(text) {
             try {
+                // Loaded on demand: the import map comes after this script in the page
+                const { default: QRCode } = await import('qrcode');
                 this.qrCodeDataUrl = await QRCode.toDataURL(text, {
                     width: 200,
                     margin: 4,
@@ -619,8 +619,5 @@ function securitySettings() {
         }
     };
 }
-
-// Expose to global scope for Alpine.js x-data
-window.securitySettings = securitySettings;
 </script>
 {% endblock %}

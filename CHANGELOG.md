@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Production deployment scripts
 
 ### Security
+- The web login asks for the two-factor code, as the API already did, and code guesses are limited
 - Web logins are limited like API logins, and wrong passwords there count toward the account lockout. Using the API no longer resets the count, and a lock sends one email instead of many
 - Registration is off by default after the first account (`REGISTRATION_ENABLED`), new accounts get a verification email, and unverified addresses get no notification emails
 - Visitors can no longer fake their IP address to avoid limits (`SYMFONY_TRUSTED_PROXIES`)
@@ -46,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reminders are sent directly by a cron job instead of through a message queue, which never worked. Due soon alerts are only for tasks with a due time, and wait until quiet hours end
 
 ### Fixed
+- Two-factor setup in Settings works again, and the recovery email links to a page that exists (Issues #202, #215)
 - Due dates follow the user's calendar everywhere (Issues #123, #125): tasks due today no longer show as overdue west of UTC, "Due Today" and the quick date buttons no longer jump a day in the evening, and reminders use each user's date, timezone and due time
 - Recurring tasks: "every!" rules count from the user's completion date, "until March 1" no longer moves to next year when completed late, changing a rule removes its old end date, and the next task keeps its due time
 - TOTP secrets now encrypted at rest using AES-256-GCM (Issue #54)

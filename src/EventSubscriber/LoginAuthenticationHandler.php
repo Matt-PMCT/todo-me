@@ -6,18 +6,21 @@ namespace App\EventSubscriber;
 
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Security\TwoFactorRequiredException;
 use App\Service\AccountLockoutService;
+use App\Service\TwoFactorLoginService;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAccountStatusException;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
+use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\CustomCredentials;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordCredentials;
 use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 use Symfony\Component\Security\Http\Event\LoginFailureEvent;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
 
 /**
- * Applies the account lockout to the web login form.
+ * Applies the account lockout and two-factor authentication to the web login form.
  *
  * Only password logins count. API tokens, web sessions on API requests and remember-me cookies raise the
  * same events, and must neither reset the count nor be blocked by a stranger's wrong guesses.
@@ -27,6 +30,7 @@ final class LoginAuthenticationHandler implements EventSubscriberInterface
     public function __construct(
         private readonly AccountLockoutService $accountLockoutService,
         private readonly UserRepository $userRepository,
+        private readonly TwoFactorLoginService $twoFactorLoginService,
     ) {
     }
 
@@ -34,13 +38,14 @@ final class LoginAuthenticationHandler implements EventSubscriberInterface
     {
         return [
             // Before the password check (priority 0), so a lock doesn't reveal whether a guess was right
-            CheckPassportEvent::class => ['onCheckPassport', 256],
+            // After it, so only someone who knows the password learns that a code is needed
+            CheckPassportEvent::class => [['checkLockout', 256], ['requireTwoFactor', -10]],
             LoginSuccessEvent::class => 'onLoginSuccess',
             LoginFailureEvent::class => 'onLoginFailure',
         ];
     }
 
-    public function onCheckPassport(CheckPassportEvent $event): void
+    public function checkLockout(CheckPassportEvent $event): void
     {
         $passport = $event->getPassport();
         if (!$passport->hasBadge(PasswordCredentials::class)) {
@@ -53,10 +58,25 @@ final class LoginAuthenticationHandler implements EventSubscriberInterface
         }
     }
 
+    public function requireTwoFactor(CheckPassportEvent $event): void
+    {
+        $passport = $event->getPassport();
+        if (!$passport->hasBadge(PasswordCredentials::class)) {
+            return;
+        }
+
+        $user = $passport->getUser();
+        if ($user instanceof User && $this->twoFactorLoginService->requires2fa($user)) {
+            throw new TwoFactorRequiredException($user);
+        }
+    }
+
     public function onLoginSuccess(LoginSuccessEvent $event): void
     {
         $user = $event->getUser();
-        if ($user instanceof User && $event->getPassport()->hasBadge(PasswordCredentials::class)) {
+        $passport = $event->getPassport();
+        // CustomCredentials: the two-factor code that completes a password login
+        if ($user instanceof User && ($passport->hasBadge(PasswordCredentials::class) || $passport->hasBadge(CustomCredentials::class))) {
             $this->accountLockoutService->recordSuccessfulLogin($user);
         }
     }

@@ -7,7 +7,7 @@
 
     <p>Hi {{ user.username }},</p>
 
-    <p>We received a request to disable two-factor authentication on your account. If you've lost access to your authenticator app and backup codes, click the button below to disable 2FA:</p>
+    <p>We received a request to disable two-factor authentication on your account. If you've lost access to your authenticator app and backup codes, open the page below and confirm:</p>
 
     <p>
         <a href="{{ recoveryUrl }}" class="button">Disable Two-Factor Authentication</a>
@@ -17,7 +17,7 @@
         <strong>This link will expire in {{ expiresInHours }} hours.</strong>
     </div>
 
-    <p>After clicking this link:</p>
+    <p>After you confirm:</p>
     <ul>
         <li>Two-factor authentication will be disabled on your account</li>
         <li>Your current API token will be invalidated</li>

@@ -18,7 +18,7 @@ docker compose -f docker/docker-compose.yml up -d           # Start services
 docker compose -f docker/docker-compose.yml exec php bash   # Enter PHP container
 composer install                                             # Install deps (in container)
 php bin/console cache:clear                                  # Clear cache (in container)
-php bin/console asset-map:compile --env=prod                 # Compile assets (REQUIRED for production)
+php bin/console importmap:install && php bin/console asset-map:compile --env=prod                 # Compile assets (REQUIRED for production)
 ```
 
 **Commands that write to the project (`composer install/update`, `composer cs-fix`, regenerating the PHPStan baseline, and phpunit with `--testdox-text`/`--log-junit` since they write into `var/`):** the `php` container runs as root with `cap_drop: [ALL]` (no `DAC_OVERRIDE`), so root cannot write files owned by the host user. Run write commands as the host user instead; read-only commands (phpunit, phpstan, `cs-check`, `lint`) work as-is:
@@ -157,6 +157,8 @@ src/
 **DTO Pattern:** Request DTOs have Symfony Validator constraints. Response DTOs handle serialization. Use static `fromArray()` for hydration.
 
 **Undo System:** UndoService creates Redis-stored tokens (60s TTL) before mutations. UndoToken is an immutable value object.
+
+**Web login with 2FA:** after the password check, `LoginAuthenticationHandler` stops the login with `TwoFactorRequiredException`; `TwoFactorAuthenticator` signs the user in once the code is right. There is no half-authenticated state.
 
 **Exception Handling:** Custom exceptions extend HttpException. ApiExceptionListener catches and formats all API exceptions consistently.
 
