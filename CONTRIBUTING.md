@@ -39,7 +39,12 @@ Thank you for your interest in contributing to todo-me! This document provides g
    docker compose -f docker/docker-compose.yml exec php php bin/console doctrine:migrations:migrate --no-interaction
    ```
 
-6. Run tests to verify setup:
+6. Build the stylesheet:
+   ```bash
+   docker compose -f docker/docker-compose.yml exec -u 1000 -e HOME=/tmp php composer tailwind:build
+   ```
+
+7. Run tests to verify setup:
    ```bash
    docker compose -f docker/docker-compose.yml exec php vendor/bin/phpunit
    ```

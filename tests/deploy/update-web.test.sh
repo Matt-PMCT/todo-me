@@ -30,6 +30,7 @@ case "$FAIL:$*" in
     database:*" up "*--wait*) echo "container todo-postgres is unhealthy"; exit 1 ;;
     migration:*doctrine:migrations:migrate*) echo "SQLSTATE[42601]: Syntax error"; exit 1 ;;
     health:*api/v1/health*) exit 22 ;;
+    stylesheet:*tailwindcss*) exit 1 ;;
     assets:*asset-map:compile*) exit 1 ;;
     *:"ps "*) echo "todo-php Up" ;;
 esac
@@ -59,7 +60,7 @@ check() {
     fi
 }
 
-for step in database migration assets health; do
+for step in database migration stylesheet assets health; do
     for mode in "" --quick; do
         # shellcheck disable=SC2086 # an empty mode must not become an argument
         deploy "$step" $mode
@@ -77,6 +78,7 @@ check "migration failure: does not go on to the assets" '[[ $COMMANDS != *asset-
 
 deploy none
 check "normal deploy: succeeds" '[ $STATUS -eq 0 ] && [[ $OUTPUT == *"Deployment complete"* && $OUTPUT != *"did not finish"* ]]'
+check "normal deploy: builds the stylesheet before publishing assets" '[[ $COMMANDS == *tailwindcss*asset-map:compile* ]]'
 check "normal deploy: checks the health endpoint" '[[ $COMMANDS == *api/v1/health* ]]'
 
 echo

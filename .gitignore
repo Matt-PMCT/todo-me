@@ -82,6 +82,9 @@ docker-compose.override.yml
 /.phpunit.cache/
 ###< phpunit/phpunit ###
 
+# Built by `composer tailwind:build` and by every deploy
+/assets/styles/tailwind.css
+
 ###> symfony/asset-mapper ###
 /public/assets/
 /assets/vendor/

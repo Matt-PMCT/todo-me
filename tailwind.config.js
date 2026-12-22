@@ -4,6 +4,7 @@ module.exports = {
   content: [
     './templates/**/*.html.twig',
     './assets/**/*.js',
+    './src/**/*.php', // overdue colors, for example
   ],
   safelist: [
     // Dynamic highlight classes used in quick-add.html.twig getHighlightClass()

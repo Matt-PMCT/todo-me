@@ -81,7 +81,12 @@ A self-hosted task management application with REST API and web UI, built with S
    docker compose -f docker/docker-compose.yml exec php php bin/console doctrine:migrations:migrate --no-interaction
    ```
 
-8. **Access the application**
+8. **Build the stylesheet** (again whenever you use new Tailwind classes, or keep `composer tailwind:watch` running)
+   ```bash
+   docker compose -f docker/docker-compose.yml exec -u 1000 -e HOME=/tmp php composer tailwind:build
+   ```
+
+9. **Access the application**
    - Web UI: http://localhost:8083 (register the first account here; after that, registration is off unless you set `REGISTRATION_ENABLED=1`)
    - API: http://localhost:8083/api/v1
 

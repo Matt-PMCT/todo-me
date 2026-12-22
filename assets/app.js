@@ -5,7 +5,6 @@
  * which should already be in your base.html.twig.
  */
 import Alpine from 'alpinejs';
-import './styles/app.css';
 
 // Import modules that register Alpine stores/components BEFORE Alpine.start()
 // These use 'alpine:init' event which must be set up before start()

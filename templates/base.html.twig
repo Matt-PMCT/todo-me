@@ -24,8 +24,8 @@
         });
     </script>
 
-    <!-- Tailwind CSS (compiled locally) -->
-    <link rel="stylesheet" href="{{ asset('build/tailwind.css') }}">
+    <!-- Tailwind CSS, built from assets/styles/app.css (composer tailwind:build) -->
+    <link rel="stylesheet" href="{{ asset('styles/tailwind.css') }}">
 
     {% block stylesheets %}{% endblock %}
 
