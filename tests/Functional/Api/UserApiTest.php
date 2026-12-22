@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Api;
 
+use App\Entity\SavedFilter;
 use App\Tests\Functional\ApiTestCase;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -61,6 +62,25 @@ class UserApiTest extends ApiTestCase
         $this->assertCount(1, $data['projects']);
         $this->assertEquals($project->getId(), $data['projects'][0]['id']);
         $this->assertEquals('Test Project', $data['projects'][0]['name']);
+    }
+
+    public function testExportDataIncludesSavedFilters(): void
+    {
+        $user = $this->createUser('exportfilter@example.com', 'Password123');
+        $filter = (new SavedFilter())
+            ->setOwner($user)
+            ->setName('Urgent')
+            ->setCriteria(['priority_max' => 2]);
+        $this->entityManager->persist($filter);
+        $this->entityManager->flush();
+
+        $response = $this->authenticatedApiRequest($user, 'GET', '/api/v1/users/me/export');
+
+        $this->assertResponseStatusCode(Response::HTTP_OK, $response);
+        $savedFilters = $this->getResponseData($response)['savedFilters'];
+        $this->assertCount(1, $savedFilters);
+        $this->assertSame('Urgent', $savedFilters[0]['name']);
+        $this->assertSame(['priority_max' => 2], $savedFilters[0]['criteria']);
     }
 
     public function testExportDataIncludesTasks(): void

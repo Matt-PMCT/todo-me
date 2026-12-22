@@ -19,120 +19,6 @@ parameters:
 			path: src/Controller/Api/UndoController.php
 
 		-
-			message: '#^Call to an undefined method object\:\:getColor\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getCompletedAt\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getCreatedAt\(\)\.$#'
-			identifier: method.notFound
-			count: 4
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getDescription\(\)\.$#'
-			identifier: method.notFound
-			count: 2
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getDueDate\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getFilters\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getId\(\)\.$#'
-			identifier: method.notFound
-			count: 4
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getName\(\)\.$#'
-			identifier: method.notFound
-			count: 3
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getParent\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getParentTask\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getPriority\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getProject\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getRecurrenceRule\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getRecurrenceType\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getStatus\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getTags\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getTitle\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:getUpdatedAt\(\)\.$#'
-			identifier: method.notFound
-			count: 3
-			path: src/Controller/Api/UserController.php
-
-		-
-			message: '#^Call to an undefined method object\:\:isArchived\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: src/Controller/Api/UserController.php
-
-		-
 			message: '#^Method App\\Controller\\Api\\UserController\:\:serializeProject\(\) return type has no value type specified in iterable type array\.$#'
 			identifier: missingType.iterableValue
 			count: 1
@@ -1453,9 +1339,33 @@ parameters:
 			path: tests/Functional/Api/TaskApiTest.php
 
 		-
+			message: '#^Cannot call method clear\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Functional/Api/TaskFilterApiTest.php
+
+		-
 			message: '#^Cannot call method flush\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
 			identifier: method.nonObject
-			count: 3
+			count: 4
+			path: tests/Functional/Api/TaskFilterApiTest.php
+
+		-
+			message: '#^Cannot call method getReference\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Api/TaskFilterApiTest.php
+
+		-
+			message: '#^Parameter \#1 \$owner of method App\\Repository\\TaskRepository\:\:createFilteredQueryBuilder\(\) expects App\\Entity\\User, App\\Entity\\User\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Functional/Api/TaskFilterApiTest.php
+
+		-
+			message: '#^Parameter \#2 \$filters of method App\\Repository\\TaskRepository\:\:createFilteredQueryBuilder\(\) expects array\{status\?\: string, priority\?\: int, projectId\?\: string, search\?\: string, dueBefore\?\: string, dueAfter\?\: string, tagIds\?\: array\<string\>\}, array\{tagIds\: array\{string\|null\}\} given\.$#'
+			identifier: argument.type
+			count: 1
 			path: tests/Functional/Api/TaskFilterApiTest.php
 
 		-
@@ -1507,9 +1417,21 @@ parameters:
 			path: tests/Functional/Api/UserApiTest.php
 
 		-
+			message: '#^Cannot call method flush\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Api/UserApiTest.php
+
+		-
 			message: '#^Cannot call method getRepository\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
 			identifier: method.nonObject
 			count: 4
+			path: tests/Functional/Api/UserApiTest.php
+
+		-
+			message: '#^Cannot call method persist\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
 			path: tests/Functional/Api/UserApiTest.php
 
 		-

@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Controller\Api;
 
 use App\DTO\UserSettingsRequest;
+use App\Entity\Project;
+use App\Entity\SavedFilter;
+use App\Entity\Tag;
+use App\Entity\Task;
 use App\Entity\User;
 use App\Repository\ProjectRepository;
 use App\Repository\SavedFilterRepository;
@@ -161,8 +165,8 @@ final class UserController extends AbstractController
                 'id' => $user->getId(),
                 'email' => $user->getEmail(),
                 'username' => $user->getUsername(),
-                'createdAt' => $user->getCreatedAt()?->format(\DateTimeInterface::RFC3339),
-                'updatedAt' => $user->getUpdatedAt()?->format(\DateTimeInterface::RFC3339),
+                'createdAt' => $user->getCreatedAt()->format(\DateTimeInterface::RFC3339),
+                'updatedAt' => $user->getUpdatedAt()->format(\DateTimeInterface::RFC3339),
             ],
             'projects' => array_map(fn ($p) => $this->serializeProject($p), $projects),
             'tasks' => array_map(fn ($t) => $this->serializeTask($t), $tasks),
@@ -227,7 +231,7 @@ final class UserController extends AbstractController
         return $this->responseFormatter->noContent();
     }
 
-    private function serializeProject(object $project): array
+    private function serializeProject(Project $project): array
     {
         return [
             'id' => $project->getId(),
@@ -235,12 +239,12 @@ final class UserController extends AbstractController
             'description' => $project->getDescription(),
             'isArchived' => $project->isArchived(),
             'parentId' => $project->getParent()?->getId(),
-            'createdAt' => $project->getCreatedAt()?->format(\DateTimeInterface::RFC3339),
-            'updatedAt' => $project->getUpdatedAt()?->format(\DateTimeInterface::RFC3339),
+            'createdAt' => $project->getCreatedAt()->format(\DateTimeInterface::RFC3339),
+            'updatedAt' => $project->getUpdatedAt()->format(\DateTimeInterface::RFC3339),
         ];
     }
 
-    private function serializeTask(object $task): array
+    private function serializeTask(Task $task): array
     {
         return [
             'id' => $task->getId(),
@@ -255,29 +259,32 @@ final class UserController extends AbstractController
             'recurrenceRule' => $task->getRecurrenceRule(),
             'recurrenceType' => $task->getRecurrenceType(),
             'completedAt' => $task->getCompletedAt()?->format(\DateTimeInterface::RFC3339),
-            'createdAt' => $task->getCreatedAt()?->format(\DateTimeInterface::RFC3339),
-            'updatedAt' => $task->getUpdatedAt()?->format(\DateTimeInterface::RFC3339),
+            'createdAt' => $task->getCreatedAt()->format(\DateTimeInterface::RFC3339),
+            'updatedAt' => $task->getUpdatedAt()->format(\DateTimeInterface::RFC3339),
         ];
     }
 
-    private function serializeTag(object $tag): array
+    private function serializeTag(Tag $tag): array
     {
         return [
             'id' => $tag->getId(),
             'name' => $tag->getName(),
             'color' => $tag->getColor(),
-            'createdAt' => $tag->getCreatedAt()?->format(\DateTimeInterface::RFC3339),
+            'createdAt' => $tag->getCreatedAt()->format(\DateTimeInterface::RFC3339),
         ];
     }
 
-    private function serializeSavedFilter(object $filter): array
+    private function serializeSavedFilter(SavedFilter $filter): array
     {
         return [
             'id' => $filter->getId(),
             'name' => $filter->getName(),
-            'filters' => $filter->getFilters(),
-            'createdAt' => $filter->getCreatedAt()?->format(\DateTimeInterface::RFC3339),
-            'updatedAt' => $filter->getUpdatedAt()?->format(\DateTimeInterface::RFC3339),
+            'criteria' => $filter->getCriteria(),
+            'icon' => $filter->getIcon(),
+            'color' => $filter->getColor(),
+            'position' => $filter->getPosition(),
+            'createdAt' => $filter->getCreatedAt()->format(\DateTimeInterface::RFC3339),
+            'updatedAt' => $filter->getUpdatedAt()->format(\DateTimeInterface::RFC3339),
         ];
     }
 }

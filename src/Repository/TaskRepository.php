@@ -112,8 +112,7 @@ class TaskRepository extends ServiceEntityRepository
 
         // Apply tag filter
         if (isset($filters['tagIds']) && !empty($filters['tagIds'])) {
-            $qb->andWhere('tag.id IN (:tagIds)')
-                ->setParameter('tagIds', $filters['tagIds']);
+            $this->whereHasAnyTag($qb, $filters['tagIds']);
         }
 
         // Apply search filter (simple LIKE search on title and description)
@@ -721,8 +720,7 @@ class TaskRepository extends ServiceEntityRepository
 
         if ($filterRequest->tagMode === 'OR') {
             // OR mode: any tag matches
-            $qb->andWhere('tag.id IN (:tagIds)')
-                ->setParameter('tagIds', $filterRequest->tagIds);
+            $this->whereHasAnyTag($qb, $filterRequest->tagIds);
         } else {
             // AND mode: all tags must match
             // Use subquery to count matching tags
@@ -739,6 +737,17 @@ class TaskRepository extends ServiceEntityRepository
                 ->setParameter('tagIds', $filterRequest->tagIds)
                 ->setParameter('tagCount', $tagCount);
         }
+    }
+
+    /**
+     * Uses a subquery: filtering the joined tags would load tasks without their other tags.
+     *
+     * @param string[] $tagIds
+     */
+    private function whereHasAnyTag(QueryBuilder $qb, array $tagIds): void
+    {
+        $qb->andWhere('EXISTS (SELECT 1 FROM '.Task::class.' taggedTask JOIN taggedTask.tags anyTag WHERE taggedTask.id = t.id AND anyTag.id IN (:tagIds))')
+            ->setParameter('tagIds', $tagIds);
     }
 
     /**
