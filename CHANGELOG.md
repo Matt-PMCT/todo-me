@@ -51,6 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reminders are sent directly by a cron job instead of through a message queue, which never worked. Due soon alerts are only for tasks with a due time, and wait until quiet hours end
 
 ### Fixed
+- Filtering by a tag no longer hides a task's other tags
+- Data export no longer fails when you have a saved filter
 - Two-factor setup in Settings works again, and the recovery email links to a page that exists (Issues #202, #215)
 - Due dates follow the user's calendar everywhere (Issues #123, #125): tasks due today no longer show as overdue west of UTC, "Due Today" and the quick date buttons no longer jump a day in the evening, and reminders use each user's date, timezone and due time
 - Recurring tasks: "every!" rules count from the user's completion date, "until March 1" no longer moves to next year when completed late, changing a rule removes its old end date, and the next task keeps its due time

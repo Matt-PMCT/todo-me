@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Api;
 
 use App\Entity\Task;
+use App\Entity\User;
+use App\Repository\TaskRepository;
 use App\Tests\Functional\ApiTestCase;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -279,6 +281,33 @@ class TaskFilterApiTest extends ApiTestCase
         $this->assertContains('Task with Tag 2', $titles);
         $this->assertContains('Task with Tags 1 and 2', $titles);
         $this->assertNotContains('Task with Tag 3', $titles);
+    }
+
+    public function testTagFilterKeepsTheOtherTagsOfATask(): void
+    {
+        $user = $this->createUser('filter-tags-kept@example.com', 'Password123');
+        $tag1 = $this->createTag($user, 'Tag1');
+        $tag2 = $this->createTag($user, 'Tag2');
+        $task = $this->createTask($user, 'Two tags');
+        $task->addTag($tag1);
+        $task->addTag($tag2);
+        $this->entityManager->flush();
+        $this->getUserApiToken($user);
+
+        // Forget the loaded task, so its tags come from the query under test
+        $this->entityManager->clear();
+
+        $response = $this->authenticatedApiRequest($user, 'GET', '/api/v1/tasks?tag_mode=OR&tag_ids='.$tag1->getId());
+        $this->assertCount(2, $this->getResponseData($response)['items'][0]['tags']);
+
+        $this->entityManager->clear();
+        $owner = $this->entityManager->getReference(User::class, $user->getId());
+        $tasks = static::getContainer()->get(TaskRepository::class)
+            ->createFilteredQueryBuilder($owner, ['tagIds' => [$tag1->getId()]])
+            ->getQuery()
+            ->getResult();
+        $this->assertCount(1, $tasks);
+        $this->assertCount(2, $tasks[0]->getTags());
     }
 
     public function testFilterByTagIdsWithAndMode(): void
