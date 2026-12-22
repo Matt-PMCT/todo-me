@@ -37,6 +37,12 @@
 docker/.env
 docker/.env.docker
 docker/.env.mcp
+docker/secrets/
+
+# TLS certificates and private keys
+docker/nginx/ssl/
+*.pem
+*.key
 
 # IDE
 /.idea/
@@ -52,7 +58,8 @@ docker-compose.override.yml
 
 # Symfony
 /public/bundles/
-/config/secrets/prod/prod.decrypt.private.php
+# Each installation has its own secrets vault: this repo is public and others deploy from it
+/config/secrets/
 
 # Var
 /var/*

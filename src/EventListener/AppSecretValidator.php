@@ -59,6 +59,11 @@ final class AppSecretValidator implements EventSubscriberInterface
 
     public function onConsoleCommand(ConsoleCommandEvent $event): void
     {
+        // The secrets vault is where APP_SECRET gets set, so it must be usable before that
+        if (str_starts_with($event->getCommand()?->getName() ?? '', 'secrets:')) {
+            return;
+        }
+
         $this->validate();
     }
 
@@ -75,7 +80,7 @@ final class AppSecretValidator implements EventSubscriberInterface
         if ($this->environment === 'prod' && $isInsecure) {
             throw new \RuntimeException(
                 'APP_SECRET is set to an insecure default value. '
-                .'Please set a secure, random value in your .env.local file. '
+                .'Please set a secure, random value in the secrets vault (see docs/SECRETS.md) or .env.local. '
                 .'You can generate one using: php -r "echo bin2hex(random_bytes(32));"'
             );
         }

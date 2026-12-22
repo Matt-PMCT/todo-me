@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Optional encrypted storage for passwords with Symfony's secrets vault (see `docs/SECRETS.md`)
 - Daily summary email of tasks due today and overdue, at a time each user chooses (Issue #125)
 - MCP server with 16 tools, for local (stdio) and remote (HTTP) AI assistants including claude.ai (Issue #124)
 - API token scopes (`read`, `write`, `delete`, `*`) are enforced, with a permissions picker in Settings

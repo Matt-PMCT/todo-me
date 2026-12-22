@@ -263,3 +263,4 @@ See `docs/UI-PHASE-MODIFICATIONS.md` for phase-specific UI requirements.
 - **Services:** `config/services.yaml` - autowiring with explicit configs where needed
 - **Docker:** `docker/docker-compose.yml` - PHP, Nginx, PostgreSQL, Redis services
 - **Environment:** `.env.local.example` as template, `.env.test` for test database
+- **Secrets:** optional per-server vault in `config/secrets/` (gitignored, never commit it), see `docs/SECRETS.md`. Never give a secret a value in `.env`: it would override the vault. Put development defaults in `config/services.yaml`

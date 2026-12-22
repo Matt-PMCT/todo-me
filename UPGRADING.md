@@ -6,6 +6,10 @@ To upgrade, run `./scripts/deploy/update-web.sh` on the server. It backs up the 
 
 ## December 2026
 
+### Optional: store passwords in an encrypted vault
+
+`APP_SECRET`, `DATABASE_URL`, `REDIS_URL` and `MAILER_DSN` can now be kept in Symfony's secrets vault. See [Secrets vault](docs/SECRETS.md). Existing `.env.local` files keep working. These four are no longer in `.env`; their development defaults moved to `config/services.yaml`.
+
 ### Reminders now work, and need a cron job
 
 Reminder emails were never sent before. To turn them on, set up a mail account and the cron job in [Email and Reminders](docs/DOCKER-PRODUCTION.md#email-and-reminders). Email notifications are on by default, so **every account with due or overdue tasks will get a daily summary**. Remove accounts you don't need first.
