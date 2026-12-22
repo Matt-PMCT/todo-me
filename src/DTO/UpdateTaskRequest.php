@@ -41,6 +41,7 @@ final class UpdateTaskRequest
             message: 'Time must be in HH:MM format (24-hour)'
         )]
         public readonly ?string $dueTime = null,
+        #[Assert\NotBlank(allowNull: true, message: 'Project ID must be a valid UUID')]
         #[Assert\Uuid(message: 'Project ID must be a valid UUID')]
         public readonly ?string $projectId = null,
 
@@ -48,6 +49,7 @@ final class UpdateTaskRequest
          * @var string[]|null
          */
         #[Assert\All([
+            new Assert\NotBlank(message: 'Each tag ID must be a valid UUID'),
             new Assert\Uuid(message: 'Each tag ID must be a valid UUID'),
         ])]
         public readonly ?array $tagIds = null,

@@ -233,15 +233,16 @@ final class BatchOperationService
     ): string {
         $task = $this->taskService->findByIdOrFail($operation->taskId, $user);
 
-        // Store previous state for undo
-        $previousStates[$index] = [
-            'action' => BatchOperationRequest::ACTION_UPDATE,
-            'taskId' => $task->getId(),
-            'state' => $this->taskStateService->serializeTaskState($task),
-        ];
+        $state = $this->taskStateService->serializeTaskState($task);
 
         $dto = UpdateTaskRequest::fromArray($operation->data);
         $result = $this->taskService->update($task, $dto);
+
+        $previousStates[$index] = [
+            'action' => BatchOperationRequest::ACTION_UPDATE,
+            'taskId' => $operation->taskId,
+            'state' => $state,
+        ];
 
         return $result['task']->getId();
     }
@@ -258,14 +259,15 @@ final class BatchOperationService
         $task = $this->taskService->findByIdOrFail($operation->taskId, $user);
         $taskId = $task->getId();
 
-        // Store full state for undo (restore deleted task)
+        $state = $this->taskStateService->serializeTaskState($task);
+
+        $this->taskService->delete($task);
+
         $previousStates[$index] = [
             'action' => BatchOperationRequest::ACTION_DELETE,
             'taskId' => $taskId,
-            'state' => $this->taskStateService->serializeTaskState($task),
+            'state' => $state,
         ];
-
-        $this->taskService->delete($task);
 
         return $taskId;
     }
@@ -281,14 +283,15 @@ final class BatchOperationService
     ): string {
         $task = $this->taskService->findByIdOrFail($operation->taskId, $user);
 
-        // Store previous state for undo
-        $previousStates[$index] = [
-            'action' => BatchOperationRequest::ACTION_COMPLETE,
-            'taskId' => $task->getId(),
-            'state' => $this->taskStateService->serializeStatusState($task),
-        ];
+        $state = $this->taskStateService->serializeStatusState($task);
 
         $result = $this->taskService->changeStatus($task, Task::STATUS_COMPLETED);
+
+        $previousStates[$index] = [
+            'action' => BatchOperationRequest::ACTION_COMPLETE,
+            'taskId' => $operation->taskId,
+            'state' => $state,
+        ];
 
         return $result->task->getId();
     }
@@ -304,12 +307,7 @@ final class BatchOperationService
     ): string {
         $task = $this->taskService->findByIdOrFail($operation->taskId, $user);
 
-        // Store previous state for undo
-        $previousStates[$index] = [
-            'action' => BatchOperationRequest::ACTION_RESCHEDULE,
-            'taskId' => $task->getId(),
-            'state' => $this->taskStateService->serializeTaskState($task),
-        ];
+        $state = $this->taskStateService->serializeTaskState($task);
 
         $dueDate = $operation->data['due_date'] ?? null;
         if ($dueDate === null) {
@@ -317,6 +315,12 @@ final class BatchOperationService
         }
 
         $result = $this->taskService->reschedule($task, $dueDate, $user);
+
+        $previousStates[$index] = [
+            'action' => BatchOperationRequest::ACTION_RESCHEDULE,
+            'taskId' => $operation->taskId,
+            'state' => $state,
+        ];
 
         return $result['task']->getId();
     }

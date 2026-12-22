@@ -155,9 +155,9 @@ async def create_todo(
         body["description"] = description
     if priority is not None:
         body["priority"] = priority
-    if due_date is not None:
+    if due_date:
         body["dueDate"] = due_date
-    if project_id is not None:
+    if project_id:
         body["projectId"] = project_id
     if tag_ids is not None:
         body["tagIds"] = tag_ids
@@ -181,9 +181,10 @@ async def update_todo(
     Args:
         task_id: The UUID of the task to update.
         title: New title.
-        description: New description.
+        description: New description, or empty string to clear.
         priority: New priority (1-5).
-        due_date: New due date (ISO-8601) or empty string to clear.
+        due_date: New due date (ISO-8601) or empty string to clear
+                  (also clears the time).
         project_id: New project UUID or empty string to unassign.
         tag_ids: New list of tag UUIDs (replaces existing tags).
 
@@ -193,13 +194,20 @@ async def update_todo(
     body: dict = {}
     if title is not None:
         body["title"] = title
-    if description is not None:
+    if description == "":
+        body["clearDescription"] = True
+    elif description is not None:
         body["description"] = description
     if priority is not None:
         body["priority"] = priority
-    if due_date is not None:
+    if due_date == "":
+        body["clearDueDate"] = True
+        body["clearDueTime"] = True
+    elif due_date is not None:
         body["dueDate"] = due_date
-    if project_id is not None:
+    if project_id == "":
+        body["clearProject"] = True
+    elif project_id is not None:
         body["projectId"] = project_id
     if tag_ids is not None:
         body["tagIds"] = tag_ids
@@ -483,7 +491,7 @@ async def create_subtask(
         body["description"] = description
     if priority is not None:
         body["priority"] = priority
-    if due_date is not None:
+    if due_date:
         body["dueDate"] = due_date
     return await api.post(f"/api/v1/tasks/{parent_task_id}/subtasks", json=body)
 

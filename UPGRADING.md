@@ -6,6 +6,10 @@ To upgrade, run `./scripts/deploy/update-web.sh` on the server. It backs up the 
 
 ## December 2026
 
+### Task dates must be real ISO dates
+
+Creating or updating a task through the API now rejects an empty `dueDate`, impossible dates such as `2026-02-30`, and words such as `tomorrow`. Use `clearDueDate` to remove a date. The reschedule endpoint still accepts words.
+
 ### Password changes sign out other devices
 
 - Changing a password ends every other login. An emailed password **reset also deletes all named API tokens**, so MCP clients and scripts need new ones afterwards.

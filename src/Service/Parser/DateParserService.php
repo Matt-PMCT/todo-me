@@ -261,6 +261,10 @@ class DateParserService
                     $year++;
                 }
 
+                if (!checkdate($month, $day, $year)) {
+                    return null;
+                }
+
                 $date = $baseDate->setDate($year, $month, $day);
 
                 return DateParseResult::create(
@@ -289,6 +293,10 @@ class DateParserService
         $year = (int) $matches[1][0];
         $month = (int) $matches[2][0];
         $day = (int) $matches[3][0];
+
+        if (!checkdate($month, $day, $year)) {
+            return null;
+        }
 
         $startPos = $matches[0][1];
         $endPos = $startPos + strlen($matches[0][0]);
@@ -343,6 +351,10 @@ class DateParserService
                     if ($testDate < $baseDate) {
                         $year++;
                     }
+                }
+
+                if (!checkdate($month, $day, $year)) {
+                    return null;
                 }
 
                 $date = $baseDate->setDate($year, $month, $day);

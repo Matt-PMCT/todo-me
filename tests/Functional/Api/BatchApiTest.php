@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Api;
 
 use App\Entity\Task;
 use App\Tests\Functional\ApiTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -534,5 +535,45 @@ class BatchApiTest extends ApiTestCase
         $this->assertFalse($data['results'][0]['success']);
         // Should return NOT_FOUND or FORBIDDEN
         $this->assertContains($data['results'][0]['errorCode'], ['NOT_FOUND', 'FORBIDDEN']);
+    }
+
+    // ========================================
+    // Failed operations change nothing
+    // ========================================
+
+    /**
+     * @param array<string, mixed> $badField
+     */
+    #[DataProvider('badUpdateFieldProvider')]
+    public function testFailedUpdateIsNotSavedByALaterOperation(array $badField): void
+    {
+        $user = $this->createUser('batch-partial-save@example.com', 'Password123');
+        $task = $this->createTask($user, 'Original');
+        $other = $this->createTask($user, 'Other');
+
+        $response = $this->authenticatedApiRequest($user, 'POST', '/api/v1/tasks/batch', ['operations' => [
+            ['action' => 'update', 'taskId' => $task->getId(), 'data' => ['title' => 'Changed', 'priority' => 1] + $badField],
+            ['action' => 'complete', 'taskId' => $other->getId()],
+        ]]);
+        $data = $this->getResponseData($response);
+        $this->assertFalse($data['results'][0]['success']);
+        $this->assertTrue($data['results'][1]['success']);
+
+        $this->entityManager->clear();
+        $this->assertSame('Original', $this->entityManager->find(Task::class, $task->getId())->getTitle());
+
+        // Undo covers only the operation that succeeded
+        $undo = $this->authenticatedApiRequest($user, 'POST', '/api/v1/tasks/batch/undo/'.$data['undoToken']);
+        $this->assertSame([1], array_keys($this->getResponseData($undo)['results']));
+    }
+
+    public static function badUpdateFieldProvider(): array
+    {
+        return [
+            'unknown project' => [['projectId' => '01a29c80-5e44-79aa-9a32-5f24cda1c66c']],
+            'unknown tag' => [['tagIds' => ['01a29c80-5e44-79aa-9a32-5f24cda1c66c']]],
+            'bad recurrence' => [['recurrenceRule' => 'gibberish']],
+            'impossible date' => [['dueDate' => '2026-02-30']],
+        ];
     }
 }

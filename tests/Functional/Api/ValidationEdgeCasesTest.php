@@ -268,6 +268,49 @@ class ValidationEdgeCasesTest extends ApiTestCase
         ];
     }
 
+    /**
+     * @param array<string, mixed> $body
+     */
+    #[DataProvider('invalidTaskFieldProvider')]
+    public function testInvalidTaskFieldIsRejectedOnCreateAndUpdate(array $body): void
+    {
+        $user = $this->createUser('invalid-field@example.com');
+        $task = $this->createTask($user, 'Task');
+
+        $response = $this->authenticatedApiRequest($user, 'POST', '/api/v1/tasks', ['title' => 'New'] + $body);
+        $this->assertResponseStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY, $response);
+
+        $response = $this->authenticatedApiRequest($user, 'PATCH', '/api/v1/tasks/'.$task->getId(), $body);
+        $this->assertResponseStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY, $response);
+    }
+
+    public static function invalidTaskFieldProvider(): array
+    {
+        return [
+            'empty date' => [['dueDate' => '']],
+            'impossible date' => [['dueDate' => '2026-02-30']],
+            'impossible date with time' => [['dueDate' => '2026-02-30T00:00:00Z']],
+            'relative date' => [['dueDate' => 'tomorrow']],
+            'empty project' => [['projectId' => '']],
+            'empty tag' => [['tagIds' => ['']]],
+        ];
+    }
+
+    #[DataProvider('impossibleRescheduleProvider')]
+    public function testRescheduleRejectsImpossibleDates(string $date): void
+    {
+        $user = $this->createUser('invalid-reschedule@example.com');
+        $task = $this->createTask($user, 'Task');
+
+        $response = $this->authenticatedApiRequest($user, 'PATCH', '/api/v1/tasks/'.$task->getId().'/reschedule', ['due_date' => $date]);
+        $this->assertResponseStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY, $response);
+    }
+
+    public static function impossibleRescheduleProvider(): array
+    {
+        return [['2026-02-30'], ['2026-02-30T00:00:00Z'], ['Feb 30'], ['2/30/2026']];
+    }
+
     // ========================================
     // Project Name Validation
     // ========================================

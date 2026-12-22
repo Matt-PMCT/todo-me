@@ -459,7 +459,7 @@ POST /tasks
 | `description` | string | No | Description (max 2000) |
 | `status` | string | No | pending, in_progress, completed |
 | `priority` | integer | No | 1-5 (default: 3) |
-| `dueDate` | string | No | ISO date (YYYY-MM-DD) |
+| `dueDate` | string | No | A real ISO date (YYYY-MM-DD). Words such as `tomorrow` are rejected |
 | `dueTime` | string | No | Time in HH:MM format (24-hour) |
 | `projectId` | uuid | No | Project to assign |
 | `tagIds` | uuid[] | No | Tags to add |
@@ -491,7 +491,7 @@ Partial update - only include fields to change.
 | `description` | string | Description (max 2000) |
 | `status` | string | pending, in_progress, completed |
 | `priority` | integer | 1-5 |
-| `dueDate` | string | ISO date (YYYY-MM-DD) |
+| `dueDate` | string | A real ISO date (YYYY-MM-DD). Use `clearDueDate` to remove it |
 | `dueTime` | string | Time in HH:MM format (24-hour) |
 | `projectId` | uuid | Project to assign |
 | `tagIds` | uuid[] | Tags to set |
