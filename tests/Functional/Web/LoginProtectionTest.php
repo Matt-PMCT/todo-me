@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Web;
 
 use App\Entity\User;
 use App\Tests\Functional\ApiTestCase;
+use Symfony\Component\HttpFoundation\RateLimiter\RequestRateLimiterInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Http\SecurityRequestAttributes;
@@ -80,6 +81,7 @@ final class LoginProtectionTest extends ApiTestCase
         $request = Request::create('/login', 'POST', server: $server);
         $request->attributes->set(SecurityRequestAttributes::LAST_USERNAME, $user->getEmail());
         $limiter = static::getContainer()->get('app.login_rate_limiter');
+        $this->assertInstanceOf(RequestRateLimiterInterface::class, $limiter);
         for ($i = 0; $i < 100; $i++) {
             $limiter->consume($request);
         }

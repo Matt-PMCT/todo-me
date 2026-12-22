@@ -1663,12 +1663,6 @@ parameters:
 			path: tests/Functional/Web/HomeControllerTest.php
 
 		-
-			message: '#^Call to an undefined method object\:\:consume\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: tests/Functional/Web/LoginProtectionTest.php
-
-		-
 			message: '#^Cannot call method clear\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
 			identifier: method.nonObject
 			count: 1
