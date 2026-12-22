@@ -72,6 +72,9 @@ final class TaskStateService implements TaskStateServiceInterface
     public function serializeDeletedTask(Task $task): array
     {
         return $this->serializeTaskState($task) + [
+            'updatedAt' => $task->getUpdatedAt()->format(\DateTimeInterface::RFC3339),
+            'previousTaskId' => $task->getPreviousTask()?->getId(),
+            'nextTaskId' => $this->taskRepository->findOneBy(['previousTask' => $task])?->getId(),
             'followerIds' => $this->taskRepository->findIdsByOriginalTask($task),
             'subtasks' => array_map($this->serializeDeletedTask(...), $this->taskRepository->findSubtasksByParent($task)),
         ];
@@ -118,9 +121,21 @@ final class TaskStateService implements TaskStateServiceInterface
             $task->setOriginalTask($this->taskRepository->findOneByOwnerAndId($user, $state['originalTaskId']));
         }
 
+        if (isset($state['previousTaskId'])) {
+            $previousTask = $this->taskRepository->findOneByOwnerAndId($user, $state['previousTaskId']);
+            // Another task may have taken this place in the series
+            if ($previousTask !== null && $this->taskRepository->findOneBy(['previousTask' => $previousTask]) === null) {
+                $task->setPreviousTask($previousTask);
+            }
+        }
+
         // Restore timestamps
         if (isset($state['createdAt'])) {
             $task->setCreatedAt(new \DateTimeImmutable($state['createdAt']));
+        }
+
+        if (isset($state['updatedAt'])) {
+            $task->setUpdatedAt(new \DateTimeImmutable($state['updatedAt']));
         }
 
         if (isset($state['completedAt']) && $state['completedAt'] !== null) {

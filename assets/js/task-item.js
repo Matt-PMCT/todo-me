@@ -56,6 +56,7 @@ document.addEventListener('alpine:init', () => {
 
                     if (data.success) {
                         this.status = newStatus;
+                        await this.showSeriesChange(data.data);
                     } else {
                         console.error('Failed to update task status:', data.error);
                     }
@@ -63,6 +64,28 @@ document.addEventListener('alpine:init', () => {
                     console.error('Error updating task status:', error);
                 } finally {
                     this.isUpdating = false;
+                }
+            },
+
+            /**
+             * Completing a repeating task creates the next one; reopening it can remove that again.
+             */
+            async showSeriesChange(result) {
+                if (result.removedNextTaskId) {
+                    document.querySelector(`[data-task-item][data-task-id="${result.removedNextTaskId}"]`)?.remove();
+                }
+
+                if (!result.nextTask) return;
+
+                const [year, month, day] = result.nextTask.dueDate.split('-');
+                const dueDate = new Date(year, month - 1, day).toLocaleDateString();
+                window.showToastWithUndo(`Done. Next one is due ${dueDate}`, 'success', result.undoToken);
+
+                // Only the main list shows every open task; Today, for example, wouldn't include the next one
+                if (this.$root.closest('[data-task-list]')) {
+                    const response = await window.api.get('/api/v1/tasks/' + result.nextTask.id + '/render');
+                    const rendered = await response.json();
+                    this.$root.insertAdjacentHTML('afterend', rendered.data.html.trim());
                 }
             },
 

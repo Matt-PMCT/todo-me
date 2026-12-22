@@ -104,6 +104,13 @@ class Task implements UserOwnedInterface
     #[ORM\JoinColumn(name: 'original_task_id', nullable: true, onDelete: 'SET NULL')]
     private ?Task $originalTask = null;
 
+    /**
+     * The completed task of a repeating series that created this one. Unique: each task creates at most one.
+     */
+    #[ORM\OneToOne(targetEntity: Task::class)]
+    #[ORM\JoinColumn(name: 'previous_task_id', nullable: true, unique: true, onDelete: 'SET NULL')]
+    private ?Task $previousTask = null;
+
     #[ORM\Column(type: Types::BOOLEAN, name: 'is_recurring', options: ['default' => false])]
     private bool $isRecurring = false;
 
@@ -468,6 +475,18 @@ class Task implements UserOwnedInterface
     public function setOriginalTask(?Task $originalTask): static
     {
         $this->originalTask = $originalTask;
+
+        return $this;
+    }
+
+    public function getPreviousTask(): ?Task
+    {
+        return $this->previousTask;
+    }
+
+    public function setPreviousTask(?Task $previousTask): static
+    {
+        $this->previousTask = $previousTask;
 
         return $this;
     }

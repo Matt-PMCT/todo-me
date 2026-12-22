@@ -755,6 +755,39 @@ class TaskRepository extends ServiceEntityRepository
     }
 
     /**
+     * Finds the tasks that refer to a task as part of its repeating series.
+     *
+     * @return string[]
+     */
+    public function findIdsLinkedTo(Task $task): array
+    {
+        return $this->createQueryBuilder('t')
+            ->select('t.id')
+            ->where('t.originalTask = :task OR t.previousTask = :task')
+            ->setParameter('task', $task)
+            ->getQuery()
+            ->getSingleColumnResult();
+    }
+
+    /**
+     * Reconnects a task to the one before it in its series, unless something took that place.
+     */
+    public function setPreviousTask(Task $previousTask, string $taskId): void
+    {
+        $this->createQueryBuilder('t')
+            ->update()
+            ->set('t.previousTask', ':previous')
+            ->where('t.id = :id')
+            ->andWhere('t.owner = :owner')
+            ->andWhere('t.previousTask IS NULL')
+            ->setParameter('previous', $previousTask)
+            ->setParameter('id', $taskId)
+            ->setParameter('owner', $previousTask->getOwner())
+            ->getQuery()
+            ->execute();
+    }
+
+    /**
      * Reconnects later tasks to the first task of their series, without marking them as edited.
      *
      * @param string[] $taskIds

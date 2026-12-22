@@ -36,6 +36,7 @@ class TaskUndoServiceTest extends UnitTestCase
         $this->taskRepository = $this->createMock(TaskRepository::class);
         $this->taskStateService = $this->createMock(TaskStateServiceInterface::class);
         $this->entityManager = $this->createMock(EntityManagerInterface::class);
+        $this->entityManager->method('wrapInTransaction')->willReturnCallback(static fn (callable $work) => $work());
         $this->ownershipChecker = $this->createMock(OwnershipCheckerInterface::class);
 
         $this->service = new TaskUndoService(

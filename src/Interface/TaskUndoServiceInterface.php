@@ -78,4 +78,18 @@ interface TaskUndoServiceInterface
      * @param array<string, mixed> $state The state from TaskStateServiceInterface::serializeDeletedTask()
      */
     public function restoreDeletedTask(User $user, array $state): Task;
+
+    /**
+     * Removes the next task of a repeating series, if nobody has worked on it. Needs a transaction; the caller flushes.
+     *
+     * @return array<string, mixed>|null State for restoreDeletedTask(), or null if the task was kept
+     */
+    public function removeNextTaskIfUntouched(Task $nextTask): ?array;
+
+    /**
+     * Puts a changed task back to an earlier state, and does the same for the next task in its series.
+     *
+     * @param array<string, mixed> $previousState
+     */
+    public function undoChange(Task $task, array $previousState): void;
 }

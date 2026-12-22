@@ -15,6 +15,7 @@ use App\Interface\TaskStateServiceInterface;
 use App\Interface\TaskUndoServiceInterface;
 use App\Repository\TaskRepository;
 use App\ValueObject\UndoToken;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -242,6 +243,9 @@ final class TaskUndoService implements TaskUndoServiceInterface
         if (!empty($state['followerIds'])) {
             $this->taskRepository->setOriginalTask($task, $state['followerIds']);
         }
+        if (isset($state['nextTaskId'])) {
+            $this->taskRepository->setPreviousTask($task, $state['nextTaskId']);
+        }
 
         return $task;
     }
@@ -261,22 +265,53 @@ final class TaskUndoService implements TaskUndoServiceInterface
         // Verify ownership
         $this->ownershipChecker->checkOwnership($task);
 
-        // Handle recurring task undo - delete auto-generated next task if it wasn't modified
-        if (isset($undoToken->previousState['_generatedNextTaskId'])) {
-            $nextTaskId = $undoToken->previousState['_generatedNextTaskId'];
-            $nextTask = $this->taskRepository->find($nextTaskId);
-
-            // Only delete if task exists, is pending, and wasn't modified
-            if ($nextTask !== null && $nextTask->getStatus() === Task::STATUS_PENDING) {
-                $this->entityManager->remove($nextTask);
-            }
-        }
-
-        // Restore from previous state
-        $this->taskStateService->applyStateToTask($task, $undoToken->previousState);
-
-        $this->entityManager->flush();
+        $this->undoChange($task, $undoToken->previousState);
 
         return $task;
+    }
+
+    /**
+     * Puts a changed task back to an earlier state, and does the same for the next task in its series.
+     *
+     * @param array<string, mixed> $previousState
+     */
+    public function undoChange(Task $task, array $previousState): void
+    {
+        $this->entityManager->wrapInTransaction(function () use ($task, $previousState): void {
+            $generatedTask = isset($previousState['_generatedNextTaskId'])
+                ? $this->taskRepository->find($previousState['_generatedNextTaskId'])
+                : null;
+            if ($generatedTask !== null) {
+                $this->removeNextTaskIfUntouched($generatedTask);
+            }
+
+            $this->taskStateService->applyStateToTask($task, $previousState);
+            $this->entityManager->flush();
+
+            if (isset($previousState['_removedNextTask']) && $this->taskRepository->findOneBy(['previousTask' => $task]) === null) {
+                $this->restoreDeletedTask($task->getOwner(), $previousState['_removedNextTask']);
+            }
+        });
+    }
+
+    /**
+     * Removes the next task of a repeating series, if nobody has worked on it. Needs a transaction; the caller flushes.
+     *
+     * @return array<string, mixed>|null State for restoreDeletedTask(), or null if the task was kept
+     */
+    public function removeNextTaskIfUntouched(Task $nextTask): ?array
+    {
+        $this->entityManager->refresh($nextTask, LockMode::PESSIMISTIC_WRITE);
+
+        // The database stores whole seconds
+        $edited = $nextTask->getUpdatedAt()->getTimestamp() !== $nextTask->getCreatedAt()->getTimestamp();
+        if ($edited || $nextTask->getStatus() !== Task::STATUS_PENDING || $this->taskRepository->findSubtasksByParent($nextTask) !== []) {
+            return null;
+        }
+
+        $state = $this->taskStateService->serializeDeletedTask($nextTask);
+        $this->entityManager->remove($nextTask);
+
+        return $state;
     }
 }

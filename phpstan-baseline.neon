@@ -1005,7 +1005,7 @@ parameters:
 		-
 			message: '#^Parameter \#2 \$user of method App\\Service\\TaskService\:\:parseRecurrence\(\) expects App\\Entity\\User, App\\Entity\\User\|null given\.$#'
 			identifier: argument.type
-			count: 1
+			count: 2
 			path: src/Service/TaskService.php
 
 		-
@@ -1025,6 +1025,12 @@ parameters:
 			identifier: notIdentical.alwaysTrue
 			count: 1
 			path: src/Service/TaskStateService.php
+
+		-
+			message: '#^Parameter \#1 \$user of method App\\Service\\TaskUndoService\:\:restoreDeletedTask\(\) expects App\\Entity\\User, App\\Entity\\User\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Service/TaskUndoService.php
 
 		-
 			message: '#^Parameter \#1 \$userId of method App\\Service\\UndoService\:\:consumeUndoToken\(\) expects string, string\|null given\.$#'
@@ -1319,6 +1325,48 @@ parameters:
 			identifier: method.nonObject
 			count: 1
 			path: tests/Functional/Api/PushApiTest.php
+
+		-
+			message: '#^Cannot call method clear\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Functional/Api/RecurringCompletionTest.php
+
+		-
+			message: '#^Cannot call method find\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Api/RecurringCompletionTest.php
+
+		-
+			message: '#^Cannot call method getConnection\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: tests/Functional/Api/RecurringCompletionTest.php
+
+		-
+			message: '#^Method App\\Tests\\Functional\\Api\\RecurringCompletionTest\:\:batchOperationProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Functional/Api/RecurringCompletionTest.php
+
+		-
+			message: '#^Method App\\Tests\\Functional\\Api\\RecurringCompletionTest\:\:completionProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Functional/Api/RecurringCompletionTest.php
+
+		-
+			message: '#^Method App\\Tests\\Functional\\Api\\RecurringCompletionTest\:\:testBatchUndoRemovesTheNextTask\(\) has parameter \$operation with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Functional/Api/RecurringCompletionTest.php
+
+		-
+			message: '#^Parameter \#1 \$task of method App\\Service\\TaskService\:\:changeStatus\(\) expects App\\Entity\\Task, App\\Entity\\Task\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: tests/Functional/Api/RecurringCompletionTest.php
 
 		-
 			message: '#^Parameter \#1 \$json of function json_decode expects string, string\|false given\.$#'

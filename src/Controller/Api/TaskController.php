@@ -428,9 +428,7 @@ final class TaskController extends AbstractController
 
         $result = $this->taskService->update($task, $dto);
 
-        $response = TaskResponse::fromTask($result['task'], $result['undoToken']);
-
-        return $this->responseFormatter->success($response->toArray());
+        return $this->responseFormatter->success($result->toArray());
     }
 
     /**

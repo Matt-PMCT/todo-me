@@ -504,6 +504,10 @@ Partial update - only include fields to change.
 
 **Response includes `undoToken`** for reverting changes.
 
+Completing a repeating task, here or through the status or batch endpoints, creates the next one. This response and the status response include it as `nextTask`. A task never creates a second copy, so `nextTask` is missing if one already exists.
+
+Reopening a completed repeating task deletes the next one if nobody has edited it, and returns its ID as `removedNextTaskId`. Undo brings it back.
+
 ---
 
 ### Delete Task

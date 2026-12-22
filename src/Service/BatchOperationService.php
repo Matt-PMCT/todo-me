@@ -235,18 +235,16 @@ final class BatchOperationService
     ): string {
         $task = $this->taskService->findByIdOrFail($operation->taskId, $user);
 
-        $state = $this->taskStateService->serializeTaskState($task);
-
         $dto = UpdateTaskRequest::fromArray($operation->data);
         $result = $this->taskService->update($task, $dto);
 
         $previousStates[$index] = [
             'action' => BatchOperationRequest::ACTION_UPDATE,
             'taskId' => $operation->taskId,
-            'state' => $state,
+            'state' => $result->previousState,
         ];
 
-        return $result['task']->getId();
+        return $result->task->getId();
     }
 
     /**
@@ -285,14 +283,12 @@ final class BatchOperationService
     ): string {
         $task = $this->taskService->findByIdOrFail($operation->taskId, $user);
 
-        $state = $this->taskStateService->serializeStatusState($task);
-
         $result = $this->taskService->changeStatus($task, Task::STATUS_COMPLETED);
 
         $previousStates[$index] = [
             'action' => BatchOperationRequest::ACTION_COMPLETE,
             'taskId' => $operation->taskId,
-            'state' => $state,
+            'state' => $result->previousState,
         ];
 
         return $result->task->getId();
@@ -446,7 +442,6 @@ final class BatchOperationService
         }
 
         $this->ownershipChecker->checkOwnership($task);
-        $this->taskStateService->applyStateToTask($task, $state);
-        $this->entityManager->flush();
+        $this->taskUndoService->undoChange($task, $state);
     }
 }
