@@ -523,6 +523,7 @@ final class AuthController extends AbstractController
 
         // Generate new token
         $apiToken = $this->userService->generateNewApiToken($user);
+        $this->sessionService->replaceToken($token, $apiToken);
 
         $this->apiLogger->logInfo('Token refreshed successfully', [
             'user_id' => $user->getId(),

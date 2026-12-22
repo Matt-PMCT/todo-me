@@ -1645,6 +1645,48 @@ parameters:
 			path: tests/Functional/Security/CorsConfigurationTest.php
 
 		-
+			message: '#^Cannot call method clear\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/EndAccessTest.php
+
+		-
+			message: '#^Cannot call method find\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/EndAccessTest.php
+
+		-
+			message: '#^Cannot call method flush\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/EndAccessTest.php
+
+		-
+			message: '#^Cannot call method getCookieJar\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 5
+			path: tests/Functional/Web/EndAccessTest.php
+
+		-
+			message: '#^Cannot call method getPasswordHash\(\) on App\\Entity\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/EndAccessTest.php
+
+		-
+			message: '#^Cannot call method request\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 7
+			path: tests/Functional/Web/EndAccessTest.php
+
+		-
+			message: '#^Cannot call method submit\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: tests/Functional/Web/EndAccessTest.php
+
+		-
 			message: '#^Cannot call method getResponse\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
 			identifier: method.nonObject
 			count: 4

@@ -8,11 +8,13 @@ use App\DTO\CreateApiTokenRequest;
 use App\Entity\User;
 use App\Service\ApiTokenService;
 use App\Service\ResponseFormatter;
+use App\Service\UserService;
 use App\Service\ValidationHelper;
 use OpenApi\Attributes as OA;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -28,6 +30,7 @@ final class ApiTokenController extends AbstractController
         private readonly ApiTokenService $tokenService,
         private readonly ResponseFormatter $responseFormatter,
         private readonly ValidationHelper $validationHelper,
+        private readonly UserService $userService,
     ) {
     }
 
@@ -87,9 +90,10 @@ final class ApiTokenController extends AbstractController
         requestBody: new OA\RequestBody(
             required: true,
             content: new OA\JsonContent(
-                required: ['name'],
+                required: ['name', 'currentPassword'],
                 properties: [
                     new OA\Property(property: 'name', type: 'string', maxLength: 100, example: 'My CI Token'),
+                    new OA\Property(property: 'currentPassword', type: 'string', description: 'The password of the account'),
                     new OA\Property(
                         property: 'scopes',
                         type: 'array',
@@ -120,6 +124,7 @@ final class ApiTokenController extends AbstractController
                     ]
                 )
             ),
+            new OA\Response(response: 400, description: 'Current password is incorrect'),
             new OA\Response(response: 401, description: 'Not authenticated'),
             new OA\Response(response: 422, description: 'Validation error'),
         ]
@@ -133,6 +138,15 @@ final class ApiTokenController extends AbstractController
         $dto = CreateApiTokenRequest::fromArray($data);
 
         $this->validationHelper->validate($dto);
+
+        // A token can outlive the login that created it, so a stolen login must not be enough
+        if (!$this->userService->validatePassword($user, $dto->currentPassword)) {
+            return $this->responseFormatter->error(
+                'Current password is incorrect',
+                'INVALID_PASSWORD',
+                Response::HTTP_BAD_REQUEST
+            );
+        }
 
         $result = $this->tokenService->createToken(
             $user,

@@ -158,6 +158,8 @@ src/
 
 **Undo System:** UndoService creates Redis-stored tokens (60s TTL) before mutations. UndoToken is an immutable value object.
 
+**Ending access:** `User::endAllLogins()` ends all web sessions, remember-me cookies (through `sessionVersion`) and the API login token. Call it whenever someone else may have access. The session check is `User::isEqualTo()`, used by the web firewall and `SessionApiAuthenticator`.
+
 **Web login with 2FA:** after the password check, `LoginAuthenticationHandler` stops the login with `TwoFactorRequiredException`; `TwoFactorAuthenticator` signs the user in once the code is right. There is no half-authenticated state.
 
 **Exception Handling:** Custom exceptions extend HttpException. ApiExceptionListener catches and formats all API exceptions consistently.

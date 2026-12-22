@@ -33,6 +33,7 @@ final class CreateApiTokenRequest
          * Expiration date in ISO 8601 format.
          */
         public readonly ?string $expiresAt = null,
+        public readonly string $currentPassword = '',
     ) {
     }
 
@@ -49,6 +50,7 @@ final class CreateApiTokenRequest
                 ? array_map('strval', $data['scopes'])
                 : null,
             expiresAt: isset($data['expiresAt']) ? (string) $data['expiresAt'] : null,
+            currentPassword: (string) ($data['currentPassword'] ?? ''),
         );
     }
 

@@ -88,6 +88,19 @@ fetch('/api/v1/tasks', {
 
 The CSRF token is validated by `SessionApiAuthenticator` for all mutation requests.
 
+### Ending Access
+
+| Action | Web sessions and remember-me | API login token | Named tokens |
+|--------|------------------------------|-----------------|--------------|
+| Change password | Ended, except the browser used in Settings | Ended | Kept |
+| Reset password by email | Ended | Ended | **Deleted** |
+| Recover two-factor authentication by email | Ended | Ended | Kept |
+| "Sign out all other devices" in Settings | Ended, except this browser | Ended | Kept |
+| `DELETE /api/v1/sessions/{id}` | Kept | Ended | Kept |
+| `POST /api/v1/sessions/revoke-others` | Ended | Ended, unless used for the request | Kept |
+
+Each user has a session version. Raising it ends every web session and remember-me cookie at once, on pages and the API. A single browser can't be signed out from another one. Creating a named token requires the account's password.
+
 ## Registration and Email Verification
 
 - Registration is off by default (`REGISTRATION_ENABLED=0`). Only the first account on a new installation can register.
@@ -308,21 +321,11 @@ add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsaf
 
 ## Session Security (Web UI)
 
-For the web interface:
+- Sessions are stored in Redis and end after 30 days without use
+- A remember-me cookie lasts 30 days. It stops working when the password or the session version changes (see [Ending Access](#ending-access))
+- Cookies are HttpOnly, SameSite=Strict (session) and Secure over HTTPS
 
-```yaml
-# config/packages/security.yaml
-security:
-    firewalls:
-        web:
-            stateless: false
-            remember_me:
-                secret: '%kernel.secret%'
-                lifetime: 604800 # 1 week
-                secure: true
-                httponly: true
-                samesite: strict
-```
+The settings are in `config/packages/security.yaml` and `config/packages/framework.yaml`.
 
 ## Secrets Management
 

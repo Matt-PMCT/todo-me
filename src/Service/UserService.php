@@ -125,6 +125,7 @@ final class UserService implements UserServiceInterface
     {
         $hashedPassword = $this->passwordHasher->hashPassword($user, $newPlainPassword);
         $user->setPasswordHash($hashedPassword);
+        $user->endAllLogins();
 
         $this->entityManager->persist($user);
         $this->entityManager->flush();
