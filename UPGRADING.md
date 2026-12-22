@@ -6,6 +6,24 @@ To upgrade, run `./scripts/deploy/update-web.sh` on the server. It backs up the 
 
 ## December 2026
 
+### Registration is off by default
+
+Once an account exists, nobody else can register. To allow it, set `REGISTRATION_ENABLED=1` in `.env.local`.
+
+New accounts must verify their email address before they get notification emails. The upgrade marks **every existing account as verified**, so remove accounts you don't recognize first.
+
+### Set your proxy addresses if you use Cloudflare or another CDN
+
+The app used to believe any `X-Forwarded-For` header. It now trusts only proxies on private networks, which covers a reverse proxy on the same machine or LAN. If a CDN is in front of it, add the CDN's addresses to `SYMFONY_TRUSTED_PROXIES` in `.env.local` **before upgrading**. Otherwise your visitors share one login limit. See [Visitor addresses](docs/DOCKER-PRODUCTION.md#visitor-addresses). `TRUSTED_PROXIES` was never used; remove it if you set it.
+
+### Port 8083 is private by default
+
+If `docker/.env` has no `WEB_BIND`, port 8083 is now reachable only from the server itself. To open it to your network, add `WEB_BIND=0.0.0.0`.
+
+### Login limits changed
+
+Web and API logins share a limit of 5 attempts per 15 minutes for each email and IP address. Scripts should reuse their token, or use a named one, instead of logging in each time.
+
 ### Optional: store passwords in an encrypted vault
 
 `APP_SECRET`, `DATABASE_URL`, `REDIS_URL` and `MAILER_DSN` can now be kept in Symfony's secrets vault. See [Secrets vault](docs/SECRETS.md). Existing `.env.local` files keep working. These four are no longer in `.env`; their development defaults moved to `config/services.yaml`.

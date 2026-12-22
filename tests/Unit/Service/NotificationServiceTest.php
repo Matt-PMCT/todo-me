@@ -71,6 +71,16 @@ class NotificationServiceTest extends UnitTestCase
         $this->assertStringContainsString('Test Task', $notification->getMessage());
     }
 
+    public function testUnverifiedAddressesGetNoEmail(): void
+    {
+        $user = $this->createUserWithNotificationSettings(['emailEnabled' => true, 'taskDueSoon' => true]);
+        $user->setEmailVerified(false);
+
+        $this->messageBus->expects($this->never())->method('dispatch');
+
+        $this->assertNotNull($this->notificationService->notifyTaskDueSoon($this->createTaskWithId('task-1', $user, 'Test Task')));
+    }
+
     public function testNotifyTaskDueSoonReturnsNullForTaskWithoutOwner(): void
     {
         $task = $this->createTaskWithId('task-1', null, 'Test Task');
@@ -176,6 +186,7 @@ class NotificationServiceTest extends UnitTestCase
     private function createUserWithNotificationSettings(array $settings): User
     {
         $user = $this->createUserWithId('user-123', 'test@example.com');
+        $user->setEmailVerified(true);
         $user->setNotificationSettings(array_merge(
             User::getDefaultNotificationSettings(),
             $settings

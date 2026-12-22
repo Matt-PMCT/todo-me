@@ -19,6 +19,7 @@ use App\Service\EmailService;
 use App\Service\EmailVerificationService;
 use App\Service\PasswordPolicyValidator;
 use App\Service\PasswordResetService;
+use App\Service\RegistrationService;
 use App\Service\ResponseFormatter;
 use App\Service\SessionService;
 use App\Service\TokenHelper;
@@ -28,11 +29,13 @@ use App\Service\ValidationHelper;
 use OpenApi\Attributes as OA;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\RateLimiter\RequestRateLimiterInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\SecurityRequestAttributes;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 #[OA\Tag(name: 'Authentication', description: 'User authentication and token management')]
@@ -44,9 +47,10 @@ final class AuthController extends AbstractController
         private readonly ResponseFormatter $responseFormatter,
         private readonly ValidatorInterface $validator,
         private readonly ApiLogger $apiLogger,
-        private readonly RateLimiterFactory $loginLimiter,
-        private readonly RateLimiterFactory $loginIpLimiter,
+        private readonly RequestRateLimiterInterface $loginLimiter,
         private readonly RateLimiterFactory $registrationLimiter,
+        private readonly RateLimiterFactory $passwordResetLimiter,
+        private readonly RegistrationService $registrationService,
         private readonly ValidationHelper $validationHelper,
         private readonly PasswordResetService $passwordResetService,
         private readonly PasswordPolicyValidator $passwordPolicyValidator,
@@ -73,7 +77,7 @@ final class AuthController extends AbstractController
                 required: ['email', 'password'],
                 properties: [
                     new OA\Property(property: 'email', type: 'string', format: 'email', example: 'user@example.com'),
-                    new OA\Property(property: 'password', type: 'string', minLength: 8, example: 'SecurePass123'),
+                    new OA\Property(property: 'password', type: 'string', minLength: 12, example: 'SecurePass123'),
                 ]
             )
         ),
@@ -84,12 +88,21 @@ final class AuthController extends AbstractController
                 content: new OA\JsonContent(ref: '#/components/schemas/ApiResponse')
             ),
             new OA\Response(response: 400, description: 'User already exists'),
+            new OA\Response(response: 403, description: 'Registration is turned off'),
             new OA\Response(response: 422, description: 'Validation error'),
             new OA\Response(response: 429, description: 'Rate limit exceeded'),
         ]
     )]
     public function register(Request $request): JsonResponse
     {
+        if (!$this->registrationService->isOpen()) {
+            return $this->responseFormatter->error(
+                'Registration is turned off on this server',
+                'REGISTRATION_CLOSED',
+                Response::HTTP_FORBIDDEN
+            );
+        }
+
         // Rate limiting: 10 attempts per hour per IP
         $limiter = $this->registrationLimiter->create($request->getClientIp() ?? 'unknown');
         $limit = $limiter->consume(1);
@@ -120,14 +133,19 @@ final class AuthController extends AbstractController
         $registerRequest = RegisterRequest::fromArray($data);
 
         // Validate the request
-        $errors = $this->validator->validate($registerRequest);
-        if (count($errors) > 0) {
-            $validationErrors = [];
-            foreach ($errors as $error) {
-                $field = $error->getPropertyPath();
-                $validationErrors[$field][] = $error->getMessage();
-            }
+        $validationErrors = [];
+        foreach ($this->validator->validate($registerRequest) as $error) {
+            $validationErrors[$error->getPropertyPath()][] = $error->getMessage();
+        }
 
+        if ($registerRequest->password !== '') {
+            $policyErrors = $this->passwordPolicyValidator->validate($registerRequest->password, $registerRequest->email);
+            if ($policyErrors !== []) {
+                $validationErrors['password'] = $policyErrors;
+            }
+        }
+
+        if ($validationErrors !== []) {
             $this->apiLogger->logWarning('Registration validation failed', [
                 'email_hash' => ApiLogger::hashEmail($registerRequest->email),
                 'errors' => $validationErrors,
@@ -157,7 +175,7 @@ final class AuthController extends AbstractController
 
         // Create the user
         try {
-            $result = $this->userService->register(
+            $result = $this->registrationService->register(
                 $registerRequest->email,
                 $registerRequest->password
             );
@@ -253,16 +271,12 @@ final class AuthController extends AbstractController
             );
         }
 
-        // Rate limiting: per-email and per-IP
-        $emailLimiter = $this->loginLimiter->create($loginRequest->email);
-        $ipLimiter = $this->loginIpLimiter->create($request->getClientIp() ?? 'unknown');
-        $emailLimit = $emailLimiter->consume(1);
-        $ipLimit = $ipLimiter->consume(1);
+        // Shared with the web login form; the limiter reads the email from this attribute
+        $request->attributes->set(SecurityRequestAttributes::LAST_USERNAME, $loginRequest->email);
+        $limit = $this->loginLimiter->consume($request);
 
-        if (!$emailLimit->isAccepted() || !$ipLimit->isAccepted()) {
-            $retryAfter = !$emailLimit->isAccepted()
-                ? $emailLimit->getRetryAfter()
-                : $ipLimit->getRetryAfter();
+        if (!$limit->isAccepted()) {
+            $retryAfter = $limit->getRetryAfter();
 
             $this->apiLogger->logWarning('Login rate limit exceeded', [
                 'email_hash' => ApiLogger::hashEmail($loginRequest->email),
@@ -388,6 +402,9 @@ final class AuthController extends AbstractController
         $request = $this->requestStack->getCurrentRequest();
         if ($request !== null) {
             $this->sessionService->createSession($user, $apiToken, $request);
+
+            $request->attributes->set(SecurityRequestAttributes::LAST_USERNAME, $user->getEmail());
+            $this->loginLimiter->reset($request);
         }
 
         $this->accountLockoutService->recordSuccessfulLogin($user);
@@ -574,6 +591,19 @@ final class AuthController extends AbstractController
                 Response::HTTP_UNPROCESSABLE_ENTITY,
                 ['fields' => $validationErrors]
             );
+        }
+
+        // Shared with the web form
+        $limit = $this->passwordResetLimiter->create($request->getClientIp() ?? 'unknown')->consume();
+        if (!$limit->isAccepted()) {
+            $response = $this->responseFormatter->error(
+                'Too many password reset attempts. Please try again later.',
+                'RATE_LIMIT_EXCEEDED',
+                Response::HTTP_TOO_MANY_REQUESTS
+            );
+            $response->headers->set('Retry-After', (string) max(0, $limit->getRetryAfter()->getTimestamp() - time()));
+
+            return $response;
         }
 
         $this->passwordResetService->requestReset($dto->email);

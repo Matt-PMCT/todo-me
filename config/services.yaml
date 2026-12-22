@@ -66,18 +66,34 @@ services:
             $apiLimiter: '@limiter.api'
             $environment: '%kernel.environment%'
 
+    # Login limit shared by the web form (login_throttling in security.yaml) and POST /api/v1/auth/token
+    app.login_rate_limiter:
+        class: Symfony\Component\Security\Http\RateLimiter\DefaultLoginRateLimiter
+        arguments:
+            - '@limiter.login_ip'
+            - '@limiter.login'
+            - '%kernel.secret%'
+
+    App\Security\ApiTokenAuthenticator:
+        arguments:
+            $failedTokenLimiter: '@limiter.failed_token'
+
+    App\Service\RegistrationService:
+        arguments:
+            $registrationEnabled: '%env(bool:REGISTRATION_ENABLED)%'
+
     # Auth controller with login and registration rate limiters
     App\Controller\Api\AuthController:
         arguments:
-            $loginLimiter: '@limiter.login'
-            $loginIpLimiter: '@limiter.login_ip'
+            $loginLimiter: '@app.login_rate_limiter'
             $registrationLimiter: '@limiter.registration'
+            $passwordResetLimiter: '@limiter.password_reset'
 
     # Web security controller with rate limiters
     App\Controller\Web\SecurityController:
         arguments:
             $registrationLimiter: '@limiter.registration'
-            $passwordResetLimiter: '@limiter.login_ip'
+            $passwordResetLimiter: '@limiter.password_reset'
 
     # 2FA controller with recovery rate limiter
     App\Controller\Api\TwoFactorController:

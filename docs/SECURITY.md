@@ -88,6 +88,11 @@ fetch('/api/v1/tasks', {
 
 The CSRF token is validated by `SessionApiAuthenticator` for all mutation requests.
 
+## Registration and Email Verification
+
+- Registration is off by default (`REGISTRATION_ENABLED=0`). Only the first account on a new installation can register.
+- New accounts get a verification email. Until the address is verified, the account works but gets no notification emails. Settings has a button to send the email again.
+
 ## Password Security
 
 ### Hashing
@@ -165,10 +170,18 @@ Users must then log in again and can re-enable 2FA if desired.
 
 | Endpoint | Limit | Window |
 |----------|-------|--------|
-| Login (`/auth/token`) | 5 attempts | 1 minute |
+| Login, web and `/auth/token` together | 5 attempts per email and IP address, 25 per IP address | 15 minutes |
+| Password reset email | 10 requests per IP address | 1 hour |
+| Invalid API tokens | 100 per IP address | 1 hour |
 | Registration | 10 attempts | 1 hour |
 | Authenticated requests | 1000 requests | 1 hour |
 | Anonymous requests | 1000 requests | 1 hour |
+
+IP limits depend on the app seeing real visitor addresses. Behind a reverse proxy or CDN, see [Visitor addresses](DOCKER-PRODUCTION.md#visitor-addresses).
+
+### Account Lockout
+
+20 wrong passwords within 30 minutes lock the account for 15 minutes, on the web and the API, and send the owner one email. A password reset unlocks it. Existing sessions and API tokens keep working during a lock.
 
 ### Rate Limit Headers
 

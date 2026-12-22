@@ -194,12 +194,7 @@ sudo certbot certonly --webroot -w /var/www/certbot -d your-domain.com
 
 ### Mixed Content Warnings
 
-Update application to use HTTPS:
-```yaml
-# .env.local
-TRUSTED_PROXIES=127.0.0.1,REMOTE_ADDR
-TRUSTED_HOSTS='^your-domain\.com$'
-```
+The app learns that a request used HTTPS from the proxy's `X-Forwarded-Proto` header. Check that your proxy sends it, and that the proxy's address is trusted: see [Visitor addresses](DOCKER-PRODUCTION.md#visitor-addresses).
 
 ### Certificate Renewal Failed
 

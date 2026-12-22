@@ -138,6 +138,7 @@ class ReminderSchedulerServiceTest extends ApiTestCase
     private function createUserIn(string $timezone, array $notifications): User
     {
         $user = $this->createUser('reminders@example.com', 'Password123');
+        $user->setEmailVerified(true);
         $user->setSettings(['timezone' => $timezone]);
         $user->updateNotificationSettings($notifications);
         $this->entityManager?->flush();

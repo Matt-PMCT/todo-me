@@ -82,4 +82,24 @@ final class PasswordResetApiTest extends ApiTestCase
         $this->assertArrayHasKey('requireUppercase', $data);
         $this->assertEquals(12, $data['minLength']);
     }
+
+    public function testResetUnlocksTheAccount(): void
+    {
+        $user = $this->createUser('unlock@example.com', 'ValidPass123!');
+        $user->setFailedLoginAttempts(20);
+        $user->setLockedUntil(new \DateTimeImmutable('+15 minutes'));
+        $user->setPasswordResetToken(hash('sha256', 'reset-token'));
+        $user->setPasswordResetExpiresAt(new \DateTimeImmutable('+1 hour'));
+        $this->entityManager->flush();
+
+        $response = $this->apiRequest('POST', '/api/v1/auth/reset-password', [
+            'token' => 'reset-token',
+            'password' => 'BrandNewSecret456',
+        ]);
+
+        $this->assertSuccessResponse($response);
+        $this->entityManager->refresh($user);
+        $this->assertFalse($user->isLocked());
+        $this->assertSame(0, $user->getFailedLoginAttempts());
+    }
 }

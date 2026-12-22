@@ -17,10 +17,6 @@ final class RegisterRequest
         #[Assert\Length(max: 180, maxMessage: 'Email must be at most {{ limit }} characters')]
         public readonly string $email = '',
         #[Assert\NotBlank(message: 'Password is required')]
-        #[Assert\Length(
-            min: 8,
-            minMessage: 'Password must be at least {{ limit }} characters'
-        )]
         public readonly string $password = '',
     ) {
     }

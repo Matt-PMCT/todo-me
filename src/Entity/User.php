@@ -57,7 +57,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?\DateTimeImmutable $lockedUntil = null;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
-    private ?\DateTimeImmutable $lastFailedLoginAt = null;
+    private ?\DateTimeImmutable $firstFailedLoginAt = null;
 
     #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
     private bool $twoFactorEnabled = false;
@@ -560,14 +560,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this;
     }
 
-    public function getLastFailedLoginAt(): ?\DateTimeImmutable
+    public function getFirstFailedLoginAt(): ?\DateTimeImmutable
     {
-        return $this->lastFailedLoginAt;
+        return $this->firstFailedLoginAt;
     }
 
-    public function setLastFailedLoginAt(?\DateTimeImmutable $lastFailedLoginAt): static
+    public function setFirstFailedLoginAt(?\DateTimeImmutable $firstFailedLoginAt): static
     {
-        $this->lastFailedLoginAt = $lastFailedLoginAt;
+        $this->firstFailedLoginAt = $firstFailedLoginAt;
 
         return $this;
     }
@@ -575,13 +575,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function incrementFailedLoginAttempts(): void
     {
         $this->failedLoginAttempts++;
-        $this->lastFailedLoginAt = new \DateTimeImmutable();
+        $this->firstFailedLoginAt ??= new \DateTimeImmutable();
     }
 
     public function resetFailedLoginAttempts(): void
     {
         $this->failedLoginAttempts = 0;
-        $this->lastFailedLoginAt = null;
+        $this->firstFailedLoginAt = null;
         $this->lockedUntil = null;
     }
 

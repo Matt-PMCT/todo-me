@@ -12,6 +12,7 @@ use App\Service\ApiLogger;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
@@ -58,6 +59,7 @@ final class ApiTokenAuthenticator extends AbstractAuthenticator implements Authe
         private readonly UserServiceInterface $userService,
         private readonly ApiLoggerInterface $apiLogger,
         private readonly ApiTokenServiceInterface $apiTokenService,
+        private readonly RateLimiterFactory $failedTokenLimiter,
     ) {
     }
 
@@ -198,6 +200,19 @@ final class ApiTokenAuthenticator extends AbstractAuthenticator implements Authe
             'ip' => $request->getClientIp(),
             'reason' => $exception->getMessage(),
         ]);
+
+        // Only failures are limited: valid tokens can share an address with bad ones (the MCP server's callers do)
+        $limit = $this->failedTokenLimiter->create($request->getClientIp() ?? 'unknown')->consume();
+        if (!$limit->isAccepted()) {
+            $response = $this->errorResponse(
+                'RATE_LIMIT_EXCEEDED',
+                'Too many failed authentication attempts. Please try again later.',
+                Response::HTTP_TOO_MANY_REQUESTS
+            );
+            $response->headers->set('Retry-After', (string) max(0, $limit->getRetryAfter()->getTimestamp() - time()));
+
+            return $response;
+        }
 
         return $this->errorResponse(
             'AUTHENTICATION_FAILED',

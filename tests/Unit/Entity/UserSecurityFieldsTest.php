@@ -16,7 +16,7 @@ final class UserSecurityFieldsTest extends UnitTestCase
 
         $user->incrementFailedLoginAttempts();
         $this->assertEquals(1, $user->getFailedLoginAttempts());
-        $this->assertNotNull($user->getLastFailedLoginAt());
+        $this->assertNotNull($user->getFirstFailedLoginAt());
 
         $user->incrementFailedLoginAttempts();
         $this->assertEquals(2, $user->getFailedLoginAttempts());
@@ -32,7 +32,7 @@ final class UserSecurityFieldsTest extends UnitTestCase
         $user->resetFailedLoginAttempts();
 
         $this->assertEquals(0, $user->getFailedLoginAttempts());
-        $this->assertNull($user->getLastFailedLoginAt());
+        $this->assertNull($user->getFirstFailedLoginAt());
         $this->assertNull($user->getLockedUntil());
     }
 

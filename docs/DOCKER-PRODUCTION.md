@@ -62,6 +62,8 @@ REDIS_URL="redis://:<redis-password>@redis:6379"
 CORS_ALLOW_ORIGIN='^https://your-domain\.com$'
 ```
 
+Add `REGISTRATION_ENABLED=1` if anyone should be able to create an account. It is off by default: only the first account on a new installation can register.
+
 Then protect both files: `chmod 600 docker/.env .env.local`.
 
 To store the app's passwords encrypted instead of in `.env.local`, see [Secrets vault](SECRETS.md). `docker/.env` stays as it is.
@@ -91,6 +93,18 @@ Read [UPGRADING.md](../UPGRADING.md), then run:
 ```
 
 Don't update by hand with only `git pull`: skipping the asset step breaks the web UI.
+
+## Visitor addresses
+
+Login and other limits are counted per IP address, so the app must see each visitor's real one. Your reverse proxy passes it in `X-Forwarded-For`, along with `X-Forwarded-Proto` (HTTPS) and `X-Forwarded-Prefix` (when the app runs under a path such as `/todo-me`). The app believes these headers only from the addresses in `SYMFONY_TRUSTED_PROXIES`.
+
+- **Proxy on the same machine or network:** the default, `private_ranges`, works. Computers on that network could fake their address; to prevent that, list only `127.0.0.1` and the Docker network (`docker network inspect` shows it).
+- **Cloudflare or another CDN in front:** add its published ranges in `.env.local`, or all its visitors share one limit. For Cloudflare, use every range from <https://www.cloudflare.com/ips/>:
+  ```bash
+  SYMFONY_TRUSTED_PROXIES=private_ranges,173.245.48.0/20,103.21.244.0/22,...
+  ```
+
+Never add `REMOTE_ADDR`: it trusts everyone, so any visitor could fake an address and avoid the limits.
 
 ## Resource Limits
 

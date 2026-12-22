@@ -82,7 +82,7 @@ A self-hosted task management application with REST API and web UI, built with S
    ```
 
 8. **Access the application**
-   - Web UI: http://localhost:8083
+   - Web UI: http://localhost:8083 (register the first account here; after that, registration is off unless you set `REGISTRATION_ENABLED=1`)
    - API: http://localhost:8083/api/v1
 
 ## API Documentation
@@ -307,6 +307,8 @@ See [docs/DOCKER-PRODUCTION.md](docs/DOCKER-PRODUCTION.md) for detailed producti
 | `REDIS_URL` | Redis connection string | - |
 | `CORS_ALLOW_ORIGIN` | CORS allowed origins regex | `^https?://localhost` |
 | `API_TOKEN_TTL_HOURS` | API token lifetime in hours | `48` |
+| `REGISTRATION_ENABLED` | Let anyone create an account. When off, only the first account can register | `0` |
+| `SYMFONY_TRUSTED_PROXIES` | Reverse proxies to trust ([details](docs/DOCKER-PRODUCTION.md#visitor-addresses)) | `private_ranges` |
 | `APP_URL` | Public URL, used for links in emails | `http://localhost:8083` |
 | `MAILER_DSN` | Outgoing mail server | `null://null` (no email is sent) |
 | `MAIL_FROM_ADDRESS` | Sender address for emails | `noreply@todo-me.local` |

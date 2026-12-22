@@ -45,6 +45,10 @@ security:
                 password_parameter: _password
                 enable_csrf: true
 
+            # Shared with POST /api/v1/auth/token
+            login_throttling:
+                limiter: app.login_rate_limiter
+
             # Logout configuration
             logout:
                 path: app_logout

@@ -31,8 +31,8 @@ final class AccountLockoutApiTest extends ApiTestCase
         $user = $this->createUser('locktest@test.com', 'ValidPass123!');
         $userId = $user->getId();
 
-        // Make 5 failed login attempts
-        for ($i = 0; $i < 5; $i++) {
+        // Make 20 failed login attempts
+        for ($i = 0; $i < 20; $i++) {
             $this->apiRequest('POST', '/api/v1/auth/token', [
                 'email' => 'locktest@test.com',
                 'password' => 'WrongPassword123!',

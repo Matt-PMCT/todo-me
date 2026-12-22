@@ -189,7 +189,7 @@ Response includes pagination meta:
 
 The API has rate limits:
 - 1000 requests/hour for authenticated requests
-- 5 login attempts/minute
+- 5 login attempts per 15 minutes
 
 Check rate limit headers:
 - `X-RateLimit-Remaining`: Requests remaining

@@ -8,6 +8,7 @@ use App\Exception\ValidationException;
 use App\Service\EmailVerificationService;
 use App\Service\PasswordPolicyValidator;
 use App\Service\PasswordResetService;
+use App\Service\RegistrationService;
 use App\Service\UserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,6 +26,7 @@ class SecurityController extends AbstractController
 {
     public function __construct(
         private readonly UserService $userService,
+        private readonly RegistrationService $registrationService,
         private readonly PasswordResetService $passwordResetService,
         private readonly EmailVerificationService $emailVerificationService,
         private readonly PasswordPolicyValidator $passwordPolicyValidator,
@@ -62,6 +64,12 @@ class SecurityController extends AbstractController
         // If user is already logged in, redirect to tasks
         if ($this->getUser()) {
             return $this->redirectToRoute('app_task_list');
+        }
+
+        if (!$this->registrationService->isOpen()) {
+            $this->addFlash('error', 'Registration is turned off on this server.');
+
+            return $this->redirectToRoute('app_login');
         }
 
         if ($request->isMethod('POST')) {
@@ -111,7 +119,7 @@ class SecurityController extends AbstractController
 
             if (empty($errors)) {
                 // Create the user (register returns ['user' => User, 'token' => string])
-                $user = $this->userService->register($email, $password)['user'];
+                $user = $this->registrationService->register($email, $password)['user'];
 
                 // Auto-login the user after registration
                 $response = $userAuthenticator->authenticateUser(

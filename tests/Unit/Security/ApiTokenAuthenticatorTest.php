@@ -15,6 +15,8 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\MockObject\Stub;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
+use Symfony\Component\RateLimiter\Storage\InMemoryStorage;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
@@ -50,6 +52,7 @@ class ApiTokenAuthenticatorTest extends UnitTestCase
             $this->userService,
             $this->apiLogger,
             $this->apiTokenService,
+            new RateLimiterFactory(['id' => 'failed_token', 'policy' => 'fixed_window', 'limit' => 2, 'interval' => '1 hour'], new InMemoryStorage()),
         );
     }
 
@@ -497,5 +500,15 @@ class ApiTokenAuthenticatorTest extends UnitTestCase
 
         $expiresProperty = $reflection->getProperty('apiTokenExpiresAt');
         $expiresProperty->setValue($user, $expiresAt);
+    }
+
+    public function testRepeatedInvalidTokensGetTooManyRequests(): void
+    {
+        $statuses = [];
+        for ($i = 0; $i < 3; $i++) {
+            $statuses[] = $this->authenticator->onAuthenticationFailure(Request::create('/api/v1/tasks'), new AuthenticationException())?->getStatusCode();
+        }
+
+        $this->assertSame([401, 401, 429], $statuses);
     }
 }
