@@ -90,6 +90,27 @@ warning() {
     echo -e "${YELLOW}[WARNING]${NC} $1"
 }
 
+# Any failed step ends the script (set -e or error()). Say so, or it could look finished.
+BEFORE_HASH=""
+AFTER_HASH=""
+on_exit() {
+    local status=$?
+    [ "$status" -eq 0 ] && return
+    echo ""
+    echo -e "${RED}==========================================${NC}"
+    echo -e "${RED}Deploy did not finish${NC}"
+    echo -e "${RED}==========================================${NC}"
+    echo "Fix the problem above and run this script again."
+    if [ "$BEFORE_HASH" != "$AFTER_HASH" ]; then
+        echo "Version before this deploy: ${BEFORE_HASH:0:7}"
+    fi
+    if [ "$SKIP_BACKUP" = false ]; then
+        echo "Newest database backup:     $(ls -t "$PROJECT_DIR"/backups/postgres_*.sql.gz 2>/dev/null | head -1)"
+    fi
+    echo "More help: docs/DOCKER-PRODUCTION.md (If a deploy fails)"
+}
+trap on_exit EXIT
+
 # Change to project directory
 cd "$PROJECT_DIR"
 
@@ -223,27 +244,14 @@ else
 
     if [ "$BUILD_MODE" = full ]; then
         date +%s > "$FULL_BUILD_STAMP"
-        sleep 5
-    fi
-
-    # Wait for containers to be healthy
-    log "Waiting for containers to be healthy..."
-    RETRIES=30
-    while [ $RETRIES -gt 0 ]; do
-        PHP_HEALTH=$(docker inspect --format='{{.State.Health.Status}}' todo-php 2>/dev/null || echo "unknown")
-        if [ "$PHP_HEALTH" = "healthy" ]; then
-            break
-        fi
-        echo -n "."
-        sleep 2
-        ((RETRIES--))
-    done
-    echo ""
-
-    if [ "$PHP_HEALTH" != "healthy" ]; then
-        warning "PHP container health check timed out, continuing anyway"
     fi
 fi
+
+# Migrations need the database, and the health check at the end needs all three. --no-recreate
+# keeps this from restarting containers in --quick mode.
+log "Waiting for PHP, the database and Redis to be healthy..."
+$COMPOSE_CMD up -d --wait --wait-timeout 120 --no-recreate php db redis \
+    || error "PHP, the database or Redis did not become healthy. Look at: docker logs todo-php (or todo-postgres, todo-redis)"
 
 # Run app commands as the same user as the PHP-FPM workers so generated files (cache, logs) are
 # writable by them. Images built before the pool-user change still run workers as www-data, so
@@ -285,7 +293,8 @@ fi
 
 # Step 5: Run database migrations
 log "Running database migrations..."
-$APP_EXEC php bin/console doctrine:migrations:migrate --no-interaction --env=prod || warning "No migrations to run"
+$APP_EXEC php bin/console doctrine:migrations:migrate --no-interaction --env=prod \
+    || error "A database migration failed; its error is above. The new code is already in place, so the site may show errors until this is fixed."
 
 # Step 6: Compile assets
 log "Compiling asset map..."
@@ -301,17 +310,19 @@ $APP_EXEC php bin/console cache:clear --env=prod
 log "Warming up cache..."
 $APP_EXEC php bin/console cache:warmup --env=prod
 
-# Step 9: Health check
+# Step 9: Health check. Runs inside the web container, so it doesn't depend on WEB_BIND.
 log "Running health check..."
+HEALTHY=false
+for _ in $(seq 10); do
+    if $COMPOSE_CMD exec -T web curl -sf -m 10 -o /dev/null http://localhost/api/v1/health; then
+        HEALTHY=true
+        break
+    fi
+    sleep 3
+done
+[ "$HEALTHY" = true ] || error "The app does not answer, or can't reach the database or Redis. Look at: docker logs todo-php, and var/log/"
+success "Application, database and Redis are healthy"
 cd "$PROJECT_DIR"
-
-# Check via curl if available
-HEALTH_URL="http://localhost:8083/"
-if curl -sf "$HEALTH_URL" > /dev/null 2>&1; then
-    success "Application is responding"
-else
-    warning "Could not verify application health via HTTP"
-fi
 
 # Confirm image freshness after a full rebuild
 if [ "$BUILD_MODE" = full ]; then

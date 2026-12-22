@@ -94,6 +94,15 @@ Read [UPGRADING.md](../UPGRADING.md), then run:
 
 Don't update by hand with only `git pull`: skipping the asset step breaks the web UI.
 
+### If a deploy fails
+
+The script stops at the first problem and ends with "Deploy did not finish", the version you had before and the newest backup. It says "Deployment complete!" only after `/api/v1/health` answers.
+
+1. Read the error above that message.
+2. Fix the cause and run the script again. It repeats every step, so nothing is skipped.
+
+The database undoes a failed migration by itself (earlier ones from the same deploy stay), but the new code is already in place, so the site may show errors until the migration works. Restore a backup (see [Backups](#backups)) only if data was damaged: it also undoes everything entered since.
+
 ## Visitor addresses
 
 Login and other limits are counted per IP address, so the app must see each visitor's real one. Your reverse proxy passes it in `X-Forwarded-For`, along with `X-Forwarded-Proto` (HTTPS) and `X-Forwarded-Prefix` (when the app runs under a path such as `/todo-me`). The app believes these headers only from the addresses in `SYMFONY_TRUSTED_PROXIES`.

@@ -22,12 +22,12 @@ NC='\033[0m' # No Color
 
 error() {
     echo -e "${RED}ERROR:${NC} $1"
-    ((ERRORS++))
+    ERRORS=$((ERRORS + 1))
 }
 
 warning() {
     echo -e "${YELLOW}WARNING:${NC} $1"
-    ((WARNINGS++))
+    WARNINGS=$((WARNINGS + 1))
 }
 
 success() {
@@ -222,11 +222,12 @@ check_migrations() {
     echo "Checking database migrations..."
 
     if docker compose -f docker/docker-compose.yml ps --quiet 2>/dev/null | grep -q .; then
-        PENDING=$(docker compose -f docker/docker-compose.yml exec -T php php bin/console doctrine:migrations:status --no-ansi 2>/dev/null | grep -c "not migrated" || echo "0")
-        if [ "$PENDING" = "0" ]; then
+        # As the host user: root in the container can't read .env.local
+        if OUTPUT=$(docker compose -f docker/docker-compose.yml exec -T -u "$(id -u)" php php bin/console doctrine:migrations:up-to-date --no-ansi 2>&1); then
             success "All migrations are applied"
         else
-            warning "$PENDING migrations pending"
+            error "Migrations are pending, or the check could not run:"
+            echo "$OUTPUT" | grep -v '^{' | tail -5
         fi
     fi
 }

@@ -40,6 +40,9 @@ jobs:
       - name: Run PHPStan
         run: composer phpstan
 
+      - name: Test the deploy script
+        run: tests/deploy/update-web.test.sh
+
   test:
     runs-on: ubuntu-latest
     needs: lint
