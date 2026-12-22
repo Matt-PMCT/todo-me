@@ -9,7 +9,7 @@
 
     <p>Thanks for signing up! Please verify your email address by clicking the button below:</p>
 
-    <p style="text-align: center;">
+    <p>
         <a href="{{ verifyUrl }}" class="button">Verify Email</a>
     </p>
 
@@ -20,5 +20,5 @@
     <p>If you didn't create an account with Todo-Me, please ignore this email.</p>
 
     <p>If the button doesn't work, copy and paste this link into your browser:</p>
-    <p style="word-break: break-all; font-size: 14px; color: #6b7280;">{{ verifyUrl }}</p>
+    <p class="muted" style="word-break: break-all;">{{ verifyUrl }}</p>
 {% endblock %}

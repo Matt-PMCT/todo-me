@@ -9,7 +9,7 @@
 
     <p>We received a request to disable two-factor authentication on your account. If you've lost access to your authenticator app and backup codes, click the button below to disable 2FA:</p>
 
-    <p style="text-align: center;">
+    <p>
         <a href="{{ recoveryUrl }}" class="button">Disable Two-Factor Authentication</a>
     </p>
 
@@ -27,5 +27,5 @@
     <p><strong>If you did not request this, someone may be trying to access your account.</strong> You can safely ignore this email if you still have access to your authenticator app.</p>
 
     <p>If the button doesn't work, copy and paste this link into your browser:</p>
-    <p style="word-break: break-all; font-size: 14px; color: #6b7280;">{{ recoveryUrl }}</p>
+    <p class="muted" style="word-break: break-all;">{{ recoveryUrl }}</p>
 {% endblock %}
