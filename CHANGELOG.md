@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Task cards show their tags, and the edit window can add and remove them (Issue #218)
 - Change password form in Settings
 - Optional encrypted storage for passwords with Symfony's secrets vault (see `docs/SECRETS.md`)
 - Daily summary email of tasks due today and overdue, at a time each user chooses (Issue #125)

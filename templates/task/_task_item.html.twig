@@ -325,6 +325,16 @@
                     </div>
                 </div>
 
+                {# Tags #}
+                {% for tag in task.tags %}
+                    <a href="{{ path('app_task_list', {tag: tag.id}) }}"
+                       title="Show tasks tagged {{ tag.name }}"
+                       class="inline-flex max-w-40 items-center gap-1 rounded-full bg-gray-100 dark:bg-gray-700 px-2 py-0.5 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors">
+                        <span class="w-2 h-2 rounded-full flex-shrink-0" style="background-color: {{ tag.color }}"></span>
+                        <span class="truncate">{{ tag.name }}</span>
+                    </a>
+                {% endfor %}
+
                 {# Recurring indicator #}
                 {% if task.isRecurring %}
                     <span class="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400" title="{{ task.recurrenceRule ?: 'Recurring task' }}">

@@ -645,4 +645,26 @@ class TaskViewControllerTest extends ApiTestCase
         $this->assertSelectorTextContains('body', 'User1 Completed Task');
         $this->assertSelectorTextNotContains('body', 'User2 Completed Task');
     }
+
+    /**
+     * Issue #218: every page that lists tasks shows their tags, linked to the filtered list.
+     */
+    public function testTaskPagesShowTags(): void
+    {
+        $user = $this->createUser();
+        $tag = $this->createTag($user, 'errands');
+        $this->createTask($user, 'Overdue', dueDate: new \DateTimeImmutable('-2 days'))->addTag($tag);
+        $this->createTask($user, 'Later', dueDate: new \DateTimeImmutable('+3 days'))->addTag($tag);
+        $this->createTask($user, 'No date')->addTag($tag);
+        $this->createTask($user, 'Done', status: Task::STATUS_COMPLETED)->addTag($tag);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+        $this->client->loginUser($user);
+
+        foreach (['/tasks', '/today', '/upcoming', '/overdue', '/no-date', '/completed'] as $page) {
+            $this->client->request('GET', $page);
+
+            $this->assertSelectorTextContains('[data-task-item] a[href$="/tasks?tag='.$tag->getId().'"]', 'errands', $page);
+        }
+    }
 }
