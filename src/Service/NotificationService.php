@@ -66,6 +66,7 @@ final class NotificationService
             'title' => $task->getTitle(),
             'dueDate' => $task->getDueDate()?->format('Y-m-d'),
             'dueTime' => $task->getDueTime()?->format('H:i'),
+            'project' => $task->getProject()?->getName(),
         ];
 
         return $this->createNotification(

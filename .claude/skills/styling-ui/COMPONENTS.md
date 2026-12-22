@@ -11,7 +11,7 @@ The primary component for displaying tasks in lists.
   <!-- Checkbox + Title Row -->
   <div class="flex items-start gap-3">
     <input type="checkbox"
-           class="mt-1 h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+           class="mt-1 h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500">
     <div class="flex-1 min-w-0">
       <h3 class="text-sm font-medium text-gray-900 truncate">Task title here</h3>
       <p class="text-sm text-gray-500 mt-1 line-clamp-2">Optional description...</p>
@@ -57,7 +57,7 @@ The primary component for displaying tasks in lists.
 
 **Selected Task** (for bulk actions):
 ```html
-<div class="bg-indigo-50 shadow rounded-lg p-4 ring-2 ring-indigo-500">
+<div class="bg-teal-50 shadow rounded-lg p-4 ring-2 ring-teal-500">
 ```
 
 ## Priority Indicators
@@ -137,7 +137,7 @@ Display tags with optional colors.
 <div>
   <label for="title" class="block text-sm font-medium text-gray-700 mb-1">Title</label>
   <input type="text" id="title" name="title"
-         class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+         class="w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-sm"
          placeholder="Enter task title...">
 </div>
 ```
@@ -147,7 +147,7 @@ Display tags with optional colors.
 <div>
   <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
   <textarea id="description" name="description" rows="3"
-            class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm"
+            class="w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-sm"
             placeholder="Add details..."></textarea>
 </div>
 ```
@@ -157,7 +157,7 @@ Display tags with optional colors.
 <div>
   <label for="project" class="block text-sm font-medium text-gray-700 mb-1">Project</label>
   <select id="project" name="project"
-          class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+          class="w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-sm">
     <option value="">No project</option>
     <option value="1">Work</option>
     <option value="2">Personal</option>
@@ -169,7 +169,7 @@ Display tags with optional colors.
 ```html
 <div class="flex items-center gap-2">
   <input type="checkbox" id="recurring" name="recurring"
-         class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+         class="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500">
   <label for="recurring" class="text-sm text-gray-700">Recurring task</label>
 </div>
 ```
@@ -179,7 +179,7 @@ Display tags with optional colors.
 <div>
   <label for="due_date" class="block text-sm font-medium text-gray-700 mb-1">Due Date</label>
   <input type="date" id="due_date" name="due_date"
-         class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+         class="w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-sm">
 </div>
 ```
 
@@ -188,7 +188,7 @@ Display tags with optional colors.
 ### Primary Button
 ```html
 <button type="submit"
-        class="inline-flex items-center justify-center rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors">
+        class="inline-flex items-center justify-center rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition-colors">
   Save Task
 </button>
 ```
@@ -196,7 +196,7 @@ Display tags with optional colors.
 ### Secondary Button
 ```html
 <button type="button"
-        class="inline-flex items-center justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors">
+        class="inline-flex items-center justify-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-gray-700 shadow-sm ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition-colors">
   Cancel
 </button>
 ```
@@ -212,7 +212,7 @@ Display tags with optional colors.
 ### Icon Button
 ```html
 <button type="button"
-        class="rounded-md p-2 text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
+        class="rounded-md p-2 text-gray-400 hover:text-gray-500 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-colors"
         aria-label="Edit task">
   <svg class="w-5 h-5"><!-- pencil icon --></svg>
 </button>
@@ -221,7 +221,7 @@ Display tags with optional colors.
 ### Button with Icon
 ```html
 <button type="button"
-        class="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors">
+        class="inline-flex items-center gap-2 rounded-md bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 transition-colors">
   <svg class="w-5 h-5"><!-- plus icon --></svg>
   Add Task
 </button>

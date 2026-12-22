@@ -13,7 +13,7 @@ This skill provides UI design system guidance for the todo-me application. All f
 ## Quick Reference
 
 ### Colors
-- **Primary**: `indigo-600` (hover: `indigo-700`, light: `indigo-50`)
+- **Primary**: `teal-600` (hover: `teal-700`, light: `teal-50`)
 - **Success**: `green-600` / `green-100`
 - **Warning**: `yellow-500` / `yellow-100`
 - **Error**: `red-600` / `red-100`
@@ -35,12 +35,12 @@ This skill provides UI design system guidance for the todo-me application. All f
 
 **Primary Button**:
 ```html
-<button class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 transition-colors">
+<button class="bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2 px-4 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2 transition-colors">
 ```
 
 **Form Input**:
 ```html
-<input class="w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+<input class="w-full rounded-md border-gray-300 shadow-sm focus:border-teal-500 focus:ring-teal-500 text-sm">
 ```
 
 **Card**:
@@ -50,7 +50,7 @@ This skill provides UI design system guidance for the todo-me application. All f
 
 **Badge**:
 ```html
-<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-indigo-100 text-indigo-700">
+<span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-teal-100 text-teal-700">
 ```
 
 ## Alpine.js Patterns
