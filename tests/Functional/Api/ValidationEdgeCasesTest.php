@@ -428,14 +428,14 @@ class ValidationEdgeCasesTest extends ApiTestCase
         $this->assertResponseStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY, $response);
     }
 
-    public function testRegisterWithMinimumPasswordLength(): void
+    public function testRegisterAppliesThePasswordPolicy(): void
     {
         $response = $this->apiRequest('POST', '/api/v1/auth/register', [
             'email' => 'minpass@example.com',
-            'password' => '12345678', // Exactly 8 characters
+            'password' => '12345678',
         ]);
 
-        $this->assertResponseStatusCode(Response::HTTP_CREATED, $response);
+        $this->assertResponseStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY, $response);
     }
 
     public function testRegisterWithPasswordBelowMinimum(): void

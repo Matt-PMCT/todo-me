@@ -34,6 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Production deployment scripts
 
 ### Security
+- Web logins are limited like API logins, and wrong passwords there count toward the account lockout. Using the API no longer resets the count, and a lock sends one email instead of many
+- Registration is off by default after the first account (`REGISTRATION_ENABLED`), new accounts get a verification email, and unverified addresses get no notification emails
+- Visitors can no longer fake their IP address to avoid limits (`SYMFONY_TRUSTED_PROXIES`)
+- Port 8083 is reachable only from the server itself unless `WEB_BIND` says otherwise
 - API logins are no longer stored in the session, so a revoked token stops working immediately and CSRF checks can't be skipped
 - The remote MCP server requires the caller's own API token
 

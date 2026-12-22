@@ -1387,6 +1387,18 @@ parameters:
 			path: tests/Functional/Api/ParseApiTest.php
 
 		-
+			message: '#^Cannot call method flush\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Api/PasswordResetApiTest.php
+
+		-
+			message: '#^Cannot call method refresh\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Api/PasswordResetApiTest.php
+
+		-
 			message: '#^Cannot call method clear\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
 			identifier: method.nonObject
 			count: 1
@@ -1649,6 +1661,96 @@ parameters:
 			identifier: method.nonObject
 			count: 2
 			path: tests/Functional/Web/HomeControllerTest.php
+
+		-
+			message: '#^Cannot call method clear\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/LoginProtectionTest.php
+
+		-
+			message: '#^Cannot call method find\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/LoginProtectionTest.php
+
+		-
+			message: '#^Cannot call method followRedirect\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/LoginProtectionTest.php
+
+		-
+			message: '#^Cannot call method getResponse\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: tests/Functional/Web/LoginProtectionTest.php
+
+		-
+			message: '#^Cannot call method jsonRequest\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/LoginProtectionTest.php
+
+		-
+			message: '#^Cannot call method request\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: tests/Functional/Web/LoginProtectionTest.php
+
+		-
+			message: '#^Cannot call method setServerParameters\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/LoginProtectionTest.php
+
+		-
+			message: '#^Cannot call method submit\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/LoginProtectionTest.php
+
+		-
+			message: '#^Method App\\Tests\\Functional\\Web\\LoginProtectionTest\:\:reload\(\) should return App\\Entity\\User but returns App\\Entity\\User\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Functional/Web/LoginProtectionTest.php
+
+		-
+			message: '#^Cannot call method createQuery\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/RegistrationTest.php
+
+		-
+			message: '#^Cannot call method getRepository\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/RegistrationTest.php
+
+		-
+			message: '#^Cannot call method getResponse\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: tests/Functional/Web/RegistrationTest.php
+
+		-
+			message: '#^Cannot call method isEmailVerified\(\) on App\\Entity\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/RegistrationTest.php
+
+		-
+			message: '#^Cannot call method jsonRequest\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Functional/Web/RegistrationTest.php
+
+		-
+			message: '#^Cannot call method request\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 3
+			path: tests/Functional/Web/RegistrationTest.php
 
 		-
 			message: '#^Cannot call method followRedirect\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'

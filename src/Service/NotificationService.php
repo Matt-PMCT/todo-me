@@ -174,8 +174,8 @@ final class NotificationService
             return;
         }
 
-        // Dispatch email notification if enabled
-        if ($owner->isNotificationEnabled($settingKey, 'email')) {
+        // Unverified addresses may belong to someone else, so they get no notifications
+        if ($owner->isEmailVerified() && $owner->isNotificationEnabled($settingKey, 'email')) {
             $this->messageBus->dispatch(new SendEmailNotification(
                 userId: $owner->getId(),
                 notificationId: $notification->getId(),

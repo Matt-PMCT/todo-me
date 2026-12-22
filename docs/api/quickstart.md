@@ -30,10 +30,12 @@ curl -H "X-API-Key: YOUR_API_TOKEN" \
 ## Getting Your API Token
 
 ### Register a New User
+This returns a 403 `REGISTRATION_CLOSED` once an account exists, unless the server sets `REGISTRATION_ENABLED=1`.
+
 ```bash
 curl -X POST https://your-domain.com/api/v1/auth/register \
   -H "Content-Type: application/json" \
-  -d '{"email": "you@example.com", "password": "SecurePass123"}'
+  -d '{"email": "you@example.com", "password": "SecurePass1234"}'
 ```
 
 Response:
@@ -52,7 +54,7 @@ Response:
 ```bash
 curl -X POST https://your-domain.com/api/v1/auth/token \
   -H "Content-Type: application/json" \
-  -d '{"email": "you@example.com", "password": "SecurePass123"}'
+  -d '{"email": "you@example.com", "password": "SecurePass1234"}'
 ```
 
 ## Your First API Calls
@@ -118,7 +120,7 @@ Error responses:
 ## Rate Limits
 
 - **Authenticated requests**: 1000 per hour
-- **Login attempts**: 5 per minute (per email)
+- **Login attempts**: 5 per 15 minutes (per email and IP address), 25 per 15 minutes (per IP address)
 - **Registration**: 10 per hour (per IP)
 
 Rate limit headers in responses:

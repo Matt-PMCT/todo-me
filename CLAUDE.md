@@ -196,7 +196,9 @@ All API endpoints return:
 ### Rate Limiting
 - Anonymous: 1000 req/hour
 - Authenticated: 1000 req/hour
-- Login: 5 attempts/min
+- Login (web and API together): 5 attempts per 15 min per email and IP, 25 per IP. 20 wrong passwords in 30 min lock the account (`AccountLockoutService`)
+- Registration is off unless `REGISTRATION_ENABLED=1` (the first account can always register)
+- IP limits rely on `SYMFONY_TRUSTED_PROXIES`; never put `REMOTE_ADDR` in it, which trusts everyone
 - Test env has 100× higher limits
 
 ### Real-Time Sync (Polling)

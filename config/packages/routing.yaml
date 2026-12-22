@@ -7,7 +7,7 @@ framework:
         #
         # For web requests: Symfony 5.3+ automatically detects the base URL from
         # X-Forwarded-Prefix header sent by the reverse proxy (nginx).
-        # This is enabled by the TRUSTED_PROXIES setting in framework.yaml
+        # This is enabled by the SYMFONY_TRUSTED_PROXIES setting
 
 when@prod:
     framework:

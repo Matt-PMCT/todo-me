@@ -29,7 +29,7 @@ Named tokens (`tm_` prefix) can be limited to the `read`, `write` and `delete` s
 POST /auth/register
 ```
 
-Create a new user account.
+Create a new user account. Returns a 403 `REGISTRATION_CLOSED` once an account exists, unless the server sets `REGISTRATION_ENABLED=1`.
 
 **Request Body:**
 | Field | Type | Required | Description |

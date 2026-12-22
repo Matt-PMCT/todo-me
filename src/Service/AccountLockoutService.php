@@ -7,16 +7,21 @@ namespace App\Service;
 use App\Entity\User;
 use App\Exception\AccountLockedException;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 final class AccountLockoutService
 {
-    private const MAX_FAILED_ATTEMPTS = 5;
+    // Higher than one address can reach within the window (see the login limiter), so one
+    // stranger can't lock the owner out
+    private const MAX_FAILED_ATTEMPTS = 20;
     private const LOCKOUT_DURATION_MINUTES = 15;
     private const ATTEMPT_WINDOW_MINUTES = 30;
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly EmailService $emailService,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -37,18 +42,26 @@ final class AccountLockoutService
      */
     public function recordFailedAttempt(User $user): void
     {
-        // Reset counter if outside the attempt window
-        if ($this->isOutsideAttemptWindow($user)) {
+        // Start a new count after the window ends or a lock expires
+        if ($this->isOutsideAttemptWindow($user) || $user->getLockedUntil() !== null) {
             $user->resetFailedLoginAttempts();
         }
 
         $user->incrementFailedLoginAttempts();
 
         if ($user->getFailedLoginAttempts() >= self::MAX_FAILED_ATTEMPTS) {
-            $this->lockAccount($user);
+            $user->setLockedUntil(new \DateTimeImmutable('+'.self::LOCKOUT_DURATION_MINUTES.' minutes'));
         }
 
         $this->entityManager->flush();
+
+        if ($user->isLocked()) {
+            try {
+                $this->emailService->sendAccountLockedNotification($user, self::LOCKOUT_DURATION_MINUTES);
+            } catch (TransportExceptionInterface $e) {
+                $this->logger->error('Failed to send account locked email', ['userId' => $user->getId(), 'error' => $e->getMessage()]);
+            }
+        }
     }
 
     /**
@@ -64,21 +77,13 @@ final class AccountLockoutService
 
     private function isOutsideAttemptWindow(User $user): bool
     {
-        $lastFailed = $user->getLastFailedLoginAt();
-        if ($lastFailed === null) {
+        $firstFailed = $user->getFirstFailedLoginAt();
+        if ($firstFailed === null) {
             return true;
         }
 
-        $windowEnd = $lastFailed->modify('+'.self::ATTEMPT_WINDOW_MINUTES.' minutes');
+        $windowEnd = $firstFailed->modify('+'.self::ATTEMPT_WINDOW_MINUTES.' minutes');
 
         return new \DateTimeImmutable() > $windowEnd;
-    }
-
-    private function lockAccount(User $user): void
-    {
-        $user->setLockedUntil(new \DateTimeImmutable('+'.self::LOCKOUT_DURATION_MINUTES.' minutes'));
-
-        // Send notification email
-        $this->emailService->sendAccountLockedNotification($user, self::LOCKOUT_DURATION_MINUTES);
     }
 }

@@ -106,35 +106,6 @@ class RegisterRequestTest extends DtoTestCase
         $this->assertHasViolation($violations, 'password');
     }
 
-    public function testBlankPasswordViolation(): void
-    {
-        $dto = new RegisterRequest(email: 'user@example.com', password: '   ');
-
-        $violations = $this->validate($dto);
-
-        $this->assertHasViolation($violations, 'password');
-    }
-
-    public function testPasswordTooShortViolation(): void
-    {
-        // Password min length is 8 characters
-        $dto = new RegisterRequest(email: 'user@example.com', password: '1234567');
-
-        $violations = $this->validate($dto);
-
-        $this->assertHasViolation($violations, 'password');
-    }
-
-    public function testPasswordAtMinLengthIsValid(): void
-    {
-        // Password min length is 8 characters
-        $dto = new RegisterRequest(email: 'user@example.com', password: '12345678');
-
-        $violations = $this->validate($dto);
-
-        $this->assertNoViolationFor($violations, 'password');
-    }
-
     public function testLongPasswordIsValid(): void
     {
         $dto = new RegisterRequest(

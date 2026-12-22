@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Exception\ValidationException;
 use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 final class EmailVerificationService
 {
@@ -25,7 +26,8 @@ final class EmailVerificationService
     /**
      * Sends verification email with cooldown check.
      *
-     * @throws ValidationException If email is already verified or cooldown not elapsed
+     * @throws ValidationException         If email is already verified or cooldown not elapsed
+     * @throws TransportExceptionInterface If the email can't be sent
      */
     public function sendVerificationEmail(User $user): void
     {

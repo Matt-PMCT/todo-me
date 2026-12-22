@@ -58,6 +58,18 @@
 
             {# Main content area #}
             <div class="space-y-6 sm:px-6 lg:col-span-9 lg:px-0">
+                {% if not app.user.emailVerified %}
+                <div x-data="{ sent: false, error: '', async send() { this.error = ''; try { const response = await window.api.post('/api/v1/auth/resend-verification'); this.sent = response.ok; if (!response.ok) { this.error = 'The email could not be sent. Wait a few minutes and try again.'; } } catch (e) { this.error = 'Network error. Please try again.'; } } }"
+                     class="rounded-md bg-yellow-50 dark:bg-yellow-900/30 p-4 text-sm text-yellow-800 dark:text-yellow-300">
+                    <p>Verify <strong>{{ app.user.email }}</strong> to receive reminder emails.</p>
+                    <button type="button" x-show="!sent" @click="send()"
+                            class="mt-2 rounded-md text-sm font-semibold underline focus:outline-none focus:ring-2 focus:ring-teal-600">
+                        Send verification email
+                    </button>
+                    <p x-show="sent" x-cloak role="status" class="mt-2">Sent. Open the link in the email to finish.</p>
+                    <p x-show="error" x-cloak x-text="error" role="alert" class="mt-2 text-red-700 dark:text-red-300"></p>
+                </div>
+                {% endif %}
                 {% block settings_content %}{% endblock %}
             </div>
         </div>

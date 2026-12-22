@@ -96,6 +96,9 @@ final class PasswordResetService
         $user->setPasswordResetToken(null);
         $user->setPasswordResetExpiresAt(null);
 
+        // The owner has proven access to the mailbox, so a lock no longer protects anything
+        $user->resetFailedLoginAttempts();
+
         // Invalidate API token (security measure)
         $user->setApiTokenHash(null);
 

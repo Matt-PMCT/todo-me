@@ -151,7 +151,7 @@ mkdir -p "$PROJECT_DIR/var/cache" "$PROJECT_DIR/var/log"
 
 # Web port exposure is chosen once per server and remembered in docker/.env (read by Compose as
 # WEB_BIND). 127.0.0.1 = only a reverse proxy on this host can reach the app; 0.0.0.0 = whole LAN.
-# Existing servers are never changed silently: without a TTY we only print a notice.
+# Without a choice (no TTY), the default in docker-compose.yml applies: this machine only.
 WEB_BIND_CHANGED=false
 if ! grep -q '^WEB_BIND=' "$PROJECT_DIR/docker/.env" 2>/dev/null; then
     if [ -t 0 ]; then
@@ -167,7 +167,7 @@ if ! grep -q '^WEB_BIND=' "$PROJECT_DIR/docker/.env" 2>/dev/null; then
         WEB_BIND_CHANGED=true
         log "Saved WEB_BIND=$WEB_BIND_VALUE to docker/.env (edit that file to change it later)"
     else
-        warning "WEB_BIND is not set in docker/.env, so port 8083 stays exposed on all interfaces. Run this script interactively once to choose."
+        warning "WEB_BIND is not set in docker/.env, so port 8083 is reachable only from this machine. For access from the network, set WEB_BIND=0.0.0.0 in docker/.env."
     fi
 fi
 

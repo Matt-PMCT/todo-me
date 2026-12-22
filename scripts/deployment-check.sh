@@ -54,7 +54,7 @@ check_docker() {
     if grep -q '^WEB_BIND=' docker/.env 2>/dev/null; then
         success "Web port exposure chosen ($(grep '^WEB_BIND=' docker/.env))"
     else
-        warning "WEB_BIND not set in docker/.env: port 8083 is exposed on all interfaces (run scripts/deploy/update-web.sh interactively to choose)"
+        warning "WEB_BIND not set in docker/.env: port 8083 is reachable only from this machine (set WEB_BIND=0.0.0.0 for access from the network)"
     fi
 }
 

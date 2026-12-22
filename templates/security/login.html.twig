@@ -55,10 +55,12 @@
             </form>
         </div>
 
+        {% if registration_open() %}
         <p class="mt-10 text-center text-sm text-gray-500 dark:text-gray-400">
             Don't have an account?
             <a href="{{ path('app_register') }}" class="font-semibold leading-6 text-teal-600 dark:text-teal-400 hover:text-teal-500 dark:hover:text-teal-300">Register now</a>
         </p>
+        {% endif %}
     </div>
 </div>
 {% endblock %}
