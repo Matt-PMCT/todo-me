@@ -40,8 +40,8 @@
             return document.querySelector('meta[name="csrf-token"]')?.content || '';
         };
 
-        // Unique tab ID for sync origin tracking
-        window.TAB_ID = crypto.randomUUID();
+        // Unique tab ID for sync origin tracking. crypto.randomUUID() doesn't exist over plain HTTP.
+        window.TAB_ID = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('');
 
         // Issue #46: Routes for Alpine.js dynamic links (respects app base path)
         window.routes = {

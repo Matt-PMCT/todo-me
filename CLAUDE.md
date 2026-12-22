@@ -214,7 +214,8 @@ All API endpoints return:
 - User can configure polling interval in Settings (10s, 15s, 30s, 60s, or disabled)
 - Origin tab filtering via X-Tab-Id header prevents double updates
 - Visibility API pauses polling on hidden tabs
-- Changes applied to DOM via Alpine.js reactive data updates
+- Deleted tasks are removed from the page; other task changes reload it, but only pages marked `data-sync-reload`, and only when nothing is being edited (`isBusy()` in `realtime-sync.js`). Mark new free-text fields on those pages with `data-unsaved`
+- The change log is kept for 5 minutes. `complete: false` in the reply means older changes are missing, so the page reloads
 
 ### Database Schema
 - All entities use UUID primary keys

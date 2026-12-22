@@ -49,6 +49,7 @@ final class SyncController extends AbstractController
                     properties: [
                         new OA\Property(property: 'version', type: 'integer'),
                         new OA\Property(property: 'changes', type: 'array', items: new OA\Items(type: 'object')),
+                        new OA\Property(property: 'complete', type: 'boolean', description: 'False when some changes are no longer kept: reload all data'),
                     ]
                 )
             ),

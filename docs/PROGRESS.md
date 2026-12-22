@@ -14,7 +14,7 @@ This document tracks the completion status of all implementation phases for the 
 | 6 | Drag & Drop | Complete | Task reordering, position management |
 | 7 | Recurring Tasks | Complete | Recurrence rules, auto-generation |
 | 8 | UI Enhancements | Complete | Keyboard shortcuts, subtask UI |
-| 9 | Mobile Experience | Complete | Swipe gestures, bottom navigation |
+| 9 | Mobile Experience | Complete | Bottom navigation |
 | 10 | Security | Complete | 2FA, rate limiting, CORS |
 | 11 | Performance | Complete | Caching, query optimization |
 | 12 | Notifications | Complete | Email, push notifications |
@@ -55,15 +55,6 @@ All keyboard shortcuts for the web interface:
 | `Esc` | Close modal/dropdown |
 
 **Note:** On macOS, use `Cmd` instead of `Ctrl`.
-
-### Mobile Gestures
-
-Touch gestures for mobile devices:
-
-| Gesture | Action |
-|---------|--------|
-| Swipe right | Complete task |
-| Swipe left | Reveal delete action |
 
 ### Code Quality Tools
 
@@ -108,7 +99,6 @@ Current test count: 4,474+ tests
 ### Phase 8 & 9 Completion (Latest)
 - Added 5 new keyboard shortcuts (n, c, e, Delete, t)
 - Enhanced subtask UI with expandable lists and progress bars
-- Added mobile swipe gestures
 - Added mobile bottom navigation bar
 - Set up PHPStan (Level 8) and PHP-CS-Fixer
 - Added OpenAPI documentation to NotificationController, PushController, TwoFactorController

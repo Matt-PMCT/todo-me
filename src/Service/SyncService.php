@@ -11,7 +11,7 @@ use App\Interface\SyncServiceInterface;
  * Redis-backed change tracking for real-time sync.
  *
  * Uses two Redis keys per user:
- * - sync:version:{userId} - integer counter (no TTL)
+ * - sync:version:{userId} - integer counter (no TTL: restarting at 0 would make open tabs reload)
  * - sync:changes:{userId} - list of JSON change entries (5-min TTL)
  */
 final class SyncService implements SyncServiceInterface
@@ -42,9 +42,6 @@ final class SyncService implements SyncServiceInterface
 
         // Increment version
         $version = $this->redisService->increment($versionKey);
-
-        // Set TTL on version key (expires with changes list during inactivity)
-        $this->redisService->expire($versionKey, self::CHANGES_TTL);
 
         // Build change entry
         $change = [
@@ -87,12 +84,13 @@ final class SyncService implements SyncServiceInterface
             return [
                 'version' => $currentVersion,
                 'changes' => [],
+                'complete' => true,
             ];
         }
 
         $userId = $user->getId();
         if ($userId === null) {
-            return ['version' => 0, 'changes' => []];
+            return ['version' => 0, 'changes' => [], 'complete' => true];
         }
 
         $changesKey = self::CHANGES_KEY_PREFIX.$userId;
@@ -109,6 +107,7 @@ final class SyncService implements SyncServiceInterface
         return [
             'version' => $currentVersion,
             'changes' => $changes,
+            'complete' => count($changes) >= $currentVersion - $sinceVersion,
         ];
     }
 }

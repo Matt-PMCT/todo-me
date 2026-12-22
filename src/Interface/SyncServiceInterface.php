@@ -35,10 +35,12 @@ interface SyncServiceInterface
     /**
      * Get changes since a given version.
      *
+     * `complete` is false when some of those changes are no longer kept, so the caller has to reload everything.
+     *
      * @param User $user         The user
      * @param int  $sinceVersion The version to get changes after
      *
-     * @return array{version: int, changes: array<int, array<string, mixed>>}
+     * @return array{version: int, changes: array<int, array<string, mixed>>, complete: bool}
      */
     public function getChangesSince(User $user, int $sinceVersion): array;
 }

@@ -51,6 +51,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reminders are sent directly by a cron job instead of through a message queue, which never worked. Due soon alerts are only for tasks with a due time, and wait until quiet hours end
 
 ### Fixed
+- Pages no longer reload while you type, or after five quiet minutes. A change from elsewhere waits until you finish (Issue #216)
+- Menus on task cards are no longer cut off after touching a card on a phone, or hidden behind the next card on the Completed page (Issue #217)
+- The web UI works over plain HTTP on a local network address (Issue #214)
 - The stylesheet is built from the current code on every deploy instead of coming from an outdated file in git. Browsers get the new one right away, and overdue colors that were missing now show
 - The deploy script stops and says so when a migration, a container or the final health check fails, instead of reporting success
 - `deployment-check.sh` no longer reports "All migrations are applied" when it couldn't check, and no longer stops at its first warning
