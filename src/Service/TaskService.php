@@ -9,6 +9,8 @@ use App\DTO\NaturalLanguageTaskRequest;
 use App\DTO\TaskCreationResult;
 use App\DTO\TaskStatusResult;
 use App\DTO\UpdateTaskRequest;
+use App\Entity\Project;
+use App\Entity\Tag;
 use App\Entity\Task;
 use App\Entity\User;
 use App\Exception\EntityNotFoundException;
@@ -26,6 +28,7 @@ use App\Repository\TaskRepository;
 use App\Service\Parser\NaturalLanguageParserService;
 use App\Service\Recurrence\NextDateCalculator;
 use App\Service\Recurrence\RecurrenceRuleParser;
+use App\ValueObject\RecurrenceRule;
 use App\ValueObject\UndoToken;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -110,14 +113,7 @@ final class TaskService
         // Handle project association
         $project = null;
         if ($dto->projectId !== null) {
-            $project = $this->projectRepository->find($dto->projectId);
-
-            if ($project === null) {
-                throw EntityNotFoundException::project($dto->projectId);
-            }
-
-            // Verify ownership
-            $this->ownershipChecker->checkOwnership($project);
+            $project = $this->findOwnedProject($dto->projectId);
             $task->setProject($project);
         }
 
@@ -153,13 +149,13 @@ final class TaskService
         $task->setPosition($maxPosition + 1);
 
         // Handle tags
-        if ($dto->tagIds !== null && !empty($dto->tagIds)) {
-            $this->attachTags($task, $user, $dto->tagIds);
+        foreach ($this->findOwnedTags($user, $dto->tagIds ?? []) as $tag) {
+            $task->addTag($tag);
         }
 
         // Handle recurrence
         if ($dto->isRecurring && $dto->recurrenceRule !== null) {
-            $this->applyRecurrence($task, $dto->recurrenceRule);
+            $this->applyRecurrence($task, $this->parseRecurrence($dto->recurrenceRule, $user));
         }
 
         $this->entityManager->persist($task);
@@ -232,7 +228,7 @@ final class TaskService
 
         // Handle recurrence
         if ($dto->isRecurring && $dto->recurrenceRule !== null) {
-            $this->applyRecurrence($task, $dto->recurrenceRule);
+            $this->applyRecurrence($task, $this->parseRecurrence($dto->recurrenceRule, $user));
         }
 
         // Set position
@@ -271,11 +267,9 @@ final class TaskService
         // Store previous state for undo
         $previousState = $this->taskStateService->serializeTaskState($task);
 
-        // Try parsing as ISO date first
-        $date = $this->tryParseDueDate($dateInput);
-
-        // If that fails, try natural language
-        if ($date === null) {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}/', $dateInput) === 1) {
+            $date = $this->parseDueDate($dateInput);
+        } else {
             $this->naturalLanguageParser->configure($user);
             $parseResult = $this->naturalLanguageParser->parse($dateInput, $user);
 
@@ -301,36 +295,6 @@ final class TaskService
     }
 
     /**
-     * Try to parse a date string, returning null on failure.
-     *
-     * @param string $dateString ISO 8601 date string
-     */
-    private function tryParseDueDate(string $dateString): ?\DateTimeImmutable
-    {
-        try {
-            // Try parsing as date only (Y-m-d)
-            $date = \DateTimeImmutable::createFromFormat('Y-m-d', $dateString);
-
-            if ($date !== false) {
-                return $date->setTime(0, 0, 0);
-            }
-
-            // Try parsing as ISO 8601 with time
-            $date = new \DateTimeImmutable($dateString);
-
-            // Verify the date is valid by checking if it matches common formats
-            $formatted = $date->format('Y-m-d');
-            if (str_starts_with($dateString, $formatted)) {
-                return $date;
-            }
-
-            return null;
-        } catch (\Exception $e) {
-            return null;
-        }
-    }
-
-    /**
      * Updates an existing task.
      *
      * @param Task              $task The task to update
@@ -346,6 +310,21 @@ final class TaskService
     {
         // Validate the DTO
         $this->validationHelper->validate($dto);
+
+        // Look up and check everything before changing the task: a later flush would save a half-applied update
+        if ($dto->status !== null) {
+            $this->validationHelper->validateTaskStatus($dto->status);
+        }
+        if ($dto->priority !== null) {
+            $this->validationHelper->validateTaskPriority($dto->priority);
+        }
+        $dueDate = $dto->dueDate !== null ? $this->parseDueDate($dto->dueDate) : null;
+        $dueTime = $dto->dueTime !== null ? $this->parseDueTime($dto->dueTime) : null;
+        $project = $dto->projectId !== null ? $this->findOwnedProject($dto->projectId) : null;
+        $tags = $dto->tagIds !== null ? $this->findOwnedTags($task->getOwner(), $dto->tagIds) : null;
+        $recurrenceRule = $dto->recurrenceRule !== null && !$dto->clearRecurrence
+            ? $this->parseRecurrence($dto->recurrenceRule, $task->getOwner())
+            : null;
 
         // Store previous state for undo
         $previousState = $this->taskStateService->serializeTaskState($task);
@@ -373,41 +352,30 @@ final class TaskService
 
         // Update status
         if ($dto->status !== null) {
-            $this->validationHelper->validateTaskStatus($dto->status);
             $task->setStatus($dto->status);
         }
 
         // Update priority
         if ($dto->priority !== null) {
-            $this->validationHelper->validateTaskPriority($dto->priority);
             $task->setPriority($dto->priority);
         }
 
         // Update due date
-        if ($dto->dueDate !== null) {
-            $dueDate = $this->parseDueDate($dto->dueDate);
+        if ($dueDate !== null) {
             $task->setDueDate($dueDate);
         } elseif ($dto->clearDueDate) {
             $task->setDueDate(null);
         }
 
         // Update due time
-        if ($dto->dueTime !== null) {
-            $dueTime = $this->parseDueTime($dto->dueTime);
+        if ($dueTime !== null) {
             $task->setDueTime($dueTime);
         } elseif ($dto->clearDueTime) {
             $task->setDueTime(null);
         }
 
         // Update project
-        if ($dto->projectId !== null) {
-            $project = $this->projectRepository->find($dto->projectId);
-
-            if ($project === null) {
-                throw EntityNotFoundException::project($dto->projectId);
-            }
-
-            $this->ownershipChecker->checkOwnership($project);
+        if ($project !== null) {
             $task->setProject($project);
         } elseif ($dto->clearProject) {
             $task->setProject(null);
@@ -424,14 +392,12 @@ final class TaskService
         }
 
         // Update tags
-        if ($dto->tagIds !== null) {
-            // Clear existing tags and attach new ones
+        if ($tags !== null) {
             foreach ($task->getTags()->toArray() as $tag) {
                 $task->removeTag($tag);
             }
-
-            if (!empty($dto->tagIds)) {
-                $this->attachTags($task, $task->getOwner(), $dto->tagIds);
+            foreach ($tags as $tag) {
+                $task->addTag($tag);
             }
         }
 
@@ -441,8 +407,8 @@ final class TaskService
             $task->setRecurrenceRule(null);
             $task->setRecurrenceType(null);
             $task->setRecurrenceEndDate(null);
-        } elseif ($dto->recurrenceRule !== null) {
-            $this->applyRecurrence($task, $dto->recurrenceRule);
+        } elseif ($recurrenceRule !== null) {
+            $this->applyRecurrence($task, $recurrenceRule);
         } elseif ($dto->isRecurring !== null) {
             $task->setIsRecurring($dto->isRecurring);
             if (!$dto->isRecurring) {
@@ -782,21 +748,11 @@ final class TaskService
      */
     private function parseDueDate(string $dateString): \DateTimeImmutable
     {
-        try {
-            // Try parsing as date only (Y-m-d)
-            $date = \DateTimeImmutable::createFromFormat('Y-m-d', $dateString);
-
-            if ($date !== false) {
-                return $date->setTime(0, 0, 0);
-            }
-
-            // Try parsing as ISO 8601 with time
-            $date = new \DateTimeImmutable($dateString);
-
-            return $date;
-        } catch (\Exception $e) {
-            throw ValidationException::forField('dueDate', 'Invalid date format. Use ISO 8601 format (e.g., 2024-01-15)');
+        if (!$this->validationHelper->validateDateFormat($dateString)) {
+            throw ValidationException::forField('dueDate', 'Invalid date. Use a real date in ISO 8601 format (e.g., 2024-01-15)');
         }
+
+        return new \DateTimeImmutable(substr($dateString, 0, 10));
     }
 
     /**
@@ -818,18 +774,33 @@ final class TaskService
     }
 
     /**
-     * Attaches tags to a task.
+     * @throws EntityNotFoundException If the project is not found
+     * @throws ForbiddenException      If the current user doesn't own the project
+     */
+    private function findOwnedProject(string $projectId): Project
+    {
+        $project = $this->projectRepository->find($projectId);
+
+        if ($project === null) {
+            throw EntityNotFoundException::project($projectId);
+        }
+
+        $this->ownershipChecker->checkOwnership($project);
+
+        return $project;
+    }
+
+    /**
+     * @param string[] $tagIds
      *
-     * @param Task     $task   The task
-     * @param User     $user   The user (for ownership verification)
-     * @param string[] $tagIds The tag IDs
+     * @return Tag[]
      *
      * @throws EntityNotFoundException If a tag is not found
-     * @throws ForbiddenException      If user doesn't own a tag
+     * @throws ForbiddenException      If the user doesn't own a tag
      */
-    private function attachTags(Task $task, User $user, array $tagIds): void
+    private function findOwnedTags(User $user, array $tagIds): array
     {
-        foreach ($tagIds as $tagId) {
+        return array_map(function (string $tagId) use ($user): Tag {
             $tag = $this->tagRepository->find($tagId);
 
             if ($tag === null) {
@@ -840,26 +811,24 @@ final class TaskService
                 throw ForbiddenException::notOwner('Tag');
             }
 
-            $task->addTag($tag);
-        }
+            return $tag;
+        }, $tagIds);
     }
 
     /**
-     * Applies recurrence settings to a task.
-     *
-     * @param Task   $task           The task
-     * @param string $recurrenceRule The natural language recurrence rule
+     * Parses a natural language recurrence rule in the user's timezone.
      *
      * @throws InvalidRecurrenceException If the rule cannot be parsed
      */
-    private function applyRecurrence(Task $task, string $recurrenceRule): void
+    private function parseRecurrence(string $recurrenceRule, User $user): RecurrenceRule
     {
-        // Parse and validate the rule
-        $rule = $this->recurrenceRuleParser->parse($recurrenceRule, $task->getOwner()?->getTimezone() ?? 'UTC');
+        return $this->recurrenceRuleParser->parse($recurrenceRule, $user->getTimezone());
+    }
 
-        // Apply to task
+    private function applyRecurrence(Task $task, RecurrenceRule $rule): void
+    {
         $task->setIsRecurring(true);
-        $task->setRecurrenceRule($recurrenceRule);
+        $task->setRecurrenceRule($rule->originalText);
         $task->setRecurrenceType($rule->type->value);
         $task->setRecurrenceEndDate($rule->endDate);
     }

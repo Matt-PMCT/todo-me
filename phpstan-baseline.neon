@@ -997,13 +997,19 @@ parameters:
 			path: src/Service/TaskService.php
 
 		-
+			message: '#^Parameter \#1 \$user of method App\\Service\\TaskService\:\:findOwnedTags\(\) expects App\\Entity\\User, App\\Entity\\User\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Service/TaskService.php
+
+		-
 			message: '#^Parameter \#2 \$taskId of method App\\Interface\\ActivityLogServiceInterface\:\:logTaskDeleted\(\) expects string, string\|null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/Service/TaskService.php
 
 		-
-			message: '#^Parameter \#2 \$user of method App\\Service\\TaskService\:\:attachTags\(\) expects App\\Entity\\User, App\\Entity\\User\|null given\.$#'
+			message: '#^Parameter \#2 \$user of method App\\Service\\TaskService\:\:parseRecurrence\(\) expects App\\Entity\\User, App\\Entity\\User\|null given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/Service/TaskService.php
@@ -1207,9 +1213,15 @@ parameters:
 			path: tests/Functional/Api/AutocompleteApiTest.php
 
 		-
-			message: '#^Cannot call method find\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			message: '#^Cannot call method clear\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
 			identifier: method.nonObject
 			count: 1
+			path: tests/Functional/Api/BatchApiTest.php
+
+		-
+			message: '#^Cannot call method find\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 2
 			path: tests/Functional/Api/BatchApiTest.php
 
 		-
@@ -1221,6 +1233,12 @@ parameters:
 		-
 			message: '#^Cannot call method getTitle\(\) on App\\Entity\\Task\|null\.$#'
 			identifier: method.nonObject
+			count: 2
+			path: tests/Functional/Api/BatchApiTest.php
+
+		-
+			message: '#^Method App\\Tests\\Functional\\Api\\BatchApiTest\:\:badUpdateFieldProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
 			count: 1
 			path: tests/Functional/Api/BatchApiTest.php
 
@@ -1439,6 +1457,18 @@ parameters:
 			identifier: arguments.count
 			count: 2
 			path: tests/Functional/Api/UserSettingsApiTest.php
+
+		-
+			message: '#^Method App\\Tests\\Functional\\Api\\ValidationEdgeCasesTest\:\:impossibleRescheduleProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Functional/Api/ValidationEdgeCasesTest.php
+
+		-
+			message: '#^Method App\\Tests\\Functional\\Api\\ValidationEdgeCasesTest\:\:invalidTaskFieldProvider\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: tests/Functional/Api/ValidationEdgeCasesTest.php
 
 		-
 			message: '#^Method App\\Tests\\Functional\\Api\\ValidationEdgeCasesTest\:\:validDateFormatsProvider\(\) return type has no value type specified in iterable type array\.$#'

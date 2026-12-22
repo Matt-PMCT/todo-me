@@ -127,6 +127,11 @@ class TestCreateTodo:
         params = mock_api.post.call_args[1]["params"]
         assert params == {"parse_natural_language": "true"}
 
+    async def test_empty_strings_are_left_out(self, mock_api):
+        mock_api.post.return_value = {"id": "new"}
+        await server.create_todo(title="Task", due_date="", project_id="")
+        assert mock_api.post.call_args[1]["json"] == {"title": "Task"}
+
 
 # ---------------------------------------------------------------------------
 # update_todo
@@ -149,6 +154,16 @@ class TestUpdateTodo:
         assert body == {"priority": 5}
         assert "title" not in body
         assert "dueDate" not in body
+
+    async def test_empty_strings_clear_fields(self, mock_api):
+        mock_api.patch.return_value = {"id": "abc"}
+        await server.update_todo("abc", description="", due_date="", project_id="")
+        assert mock_api.patch.call_args[1]["json"] == {
+            "clearDescription": True,
+            "clearDueDate": True,
+            "clearDueTime": True,
+            "clearProject": True,
+        }
 
 
 # ---------------------------------------------------------------------------

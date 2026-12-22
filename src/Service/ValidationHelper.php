@@ -125,54 +125,15 @@ class ValidationHelper
     }
 
     /**
-     * Validates an ISO 8601 date format.
+     * Validates that a string is a real date in ISO 8601 format, optionally with a time and offset.
      *
-     * Supports formats:
-     * - YYYY-MM-DD
-     * - YYYY-MM-DDTHH:MM:SS
-     * - YYYY-MM-DDTHH:MM:SS.sss
-     * - YYYY-MM-DDTHH:MM:SSZ
-     * - YYYY-MM-DDTHH:MM:SS+HH:MM
-     *
-     * @param string $date The date string to validate
-     *
-     * @return bool True if valid ISO 8601 date format
+     * Examples: 2024-01-15, 2024-01-15T10:30:00, 2024-01-15T10:30:00.000Z, 2024-01-15T10:30:00+00:00
      */
     public function validateDateFormat(string $date): bool
     {
-        // Try common ISO 8601 formats
-        $formats = [
-            'Y-m-d',                    // 2024-01-15
-            'Y-m-d\TH:i:s',             // 2024-01-15T10:30:00
-            'Y-m-d\TH:i:s.u',           // 2024-01-15T10:30:00.000
-            'Y-m-d\TH:i:sP',            // 2024-01-15T10:30:00+00:00
-            'Y-m-d\TH:i:s.uP',          // 2024-01-15T10:30:00.000+00:00
-            \DateTimeInterface::ATOM,    // 2024-01-15T10:30:00+00:00
-        ];
+        $pattern = '/^(\d{4})-(\d{2})-(\d{2})(T([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$/D';
 
-        foreach ($formats as $format) {
-            $dateTime = \DateTimeImmutable::createFromFormat($format, $date);
-
-            if ($dateTime !== false && $dateTime->format($format) === $date) {
-                return true;
-            }
-        }
-
-        // Also check UTC 'Z' suffix format
-        if (str_ends_with($date, 'Z')) {
-            $dateWithoutZ = substr($date, 0, -1);
-            $formatsWithZ = ['Y-m-d\TH:i:s', 'Y-m-d\TH:i:s.u'];
-
-            foreach ($formatsWithZ as $format) {
-                $dateTime = \DateTimeImmutable::createFromFormat($format, $dateWithoutZ);
-
-                if ($dateTime !== false) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return preg_match($pattern, $date, $m) === 1 && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
     }
 
     /**
