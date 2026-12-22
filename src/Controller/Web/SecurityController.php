@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Controller\Web;
 
 use App\Exception\ValidationException;
+use App\Security\TwoFactorAuthenticator;
 use App\Service\EmailVerificationService;
 use App\Service\PasswordPolicyValidator;
 use App\Service\PasswordResetService;
 use App\Service\RegistrationService;
+use App\Service\TwoFactorRecoveryService;
 use App\Service\UserService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,6 +34,8 @@ class SecurityController extends AbstractController
         private readonly PasswordPolicyValidator $passwordPolicyValidator,
         private readonly RateLimiterFactory $registrationLimiter,
         private readonly RateLimiterFactory $passwordResetLimiter,
+        private readonly TwoFactorRecoveryService $twoFactorRecoveryService,
+        private readonly RateLimiterFactory $twoFactorRecoveryLimiter,
     ) {
     }
 
@@ -53,6 +57,54 @@ class SecurityController extends AbstractController
             'last_username' => $lastUsername,
             'error' => $error,
         ]);
+    }
+
+    /**
+     * Asks for the two-factor code. TwoFactorAuthenticator handles the POST.
+     */
+    #[Route('/login/2fa', name: 'app_login_2fa', methods: ['GET', 'POST'])]
+    public function loginTwoFactor(Request $request, AuthenticationUtils $authenticationUtils): Response
+    {
+        if (TwoFactorAuthenticator::getPendingEmail($request->getSession()) === null) {
+            return $this->redirectToRoute('app_login');
+        }
+
+        return $this->render('security/login-2fa.html.twig', [
+            'error' => $authenticationUtils->getLastAuthenticationError(),
+        ]);
+    }
+
+    /**
+     * Without a token: request the recovery email. With one: confirm turning 2FA off.
+     *
+     * Opening the emailed link changes nothing, because mail scanners open links too.
+     */
+    #[Route('/2fa-recovery', name: 'app_2fa_recovery', methods: ['GET', 'POST'])]
+    public function twoFactorRecovery(Request $request): Response
+    {
+        $token = $request->query->getString('token');
+        $error = null;
+
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('two_factor_recovery', $request->request->getString('_csrf_token'))) {
+                $error = 'Invalid security token. Please try again.';
+            } elseif (!$this->twoFactorRecoveryLimiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted()) {
+                $error = 'Too many recovery attempts. Please try again later.';
+            } elseif ($token === '') {
+                $this->twoFactorRecoveryService->requestRecovery(trim($request->request->getString('email')));
+
+                return $this->render('security/2fa-recovery.html.twig', ['token' => '', 'sent' => true, 'error' => null]);
+            } elseif ($this->twoFactorRecoveryService->completeRecovery($token)) {
+                $this->addFlash('success', 'Two-factor authentication is off. Please sign in with your password.');
+
+                return $this->redirectToRoute('app_login');
+            } else {
+                $error = 'This recovery link is invalid or has expired. Please request a new one.';
+                $token = '';
+            }
+        }
+
+        return $this->render('security/2fa-recovery.html.twig', ['token' => $token, 'sent' => false, 'error' => $error]);
     }
 
     #[Route('/register', name: 'app_register', methods: ['GET', 'POST'])]

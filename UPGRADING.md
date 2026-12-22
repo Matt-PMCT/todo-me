@@ -6,6 +6,12 @@ To upgrade, run `./scripts/deploy/update-web.sh` on the server. It backs up the 
 
 ## December 2026
 
+### Two-factor authentication applies to the web login
+
+Accounts with two-factor authentication now need a code in the browser too, not just on the API. Anyone who lost their device can get a recovery link from the code page, which needs [working email](docs/DOCKER-PRODUCTION.md#email-and-reminders).
+
+If you deploy without `scripts/deploy/update-web.sh`, run `php bin/console importmap:install` before `asset-map:compile`.
+
 ### Registration is off by default
 
 Once an account exists, nobody else can register. To allow it, set `REGISTRATION_ENABLED=1` in `.env.local`.

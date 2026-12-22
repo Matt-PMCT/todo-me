@@ -1897,6 +1897,66 @@ parameters:
 			path: tests/Functional/Web/TaskViewControllerTest.php
 
 		-
+			message: '#^Cannot call method clear\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Functional/Web/TwoFactorWebLoginTest.php
+
+		-
+			message: '#^Cannot call method find\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Functional/Web/TwoFactorWebLoginTest.php
+
+		-
+			message: '#^Cannot call method flush\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Functional/Web/TwoFactorWebLoginTest.php
+
+		-
+			message: '#^Cannot call method followRedirect\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Functional/Web/TwoFactorWebLoginTest.php
+
+		-
+			message: '#^Cannot call method getCookieJar\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 2
+			path: tests/Functional/Web/TwoFactorWebLoginTest.php
+
+		-
+			message: '#^Cannot call method getFailedLoginAttempts\(\) on App\\Entity\\User\|null\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: tests/Functional/Web/TwoFactorWebLoginTest.php
+
+		-
+			message: '#^Cannot call method getResponse\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 6
+			path: tests/Functional/Web/TwoFactorWebLoginTest.php
+
+		-
+			message: '#^Cannot call method request\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 8
+			path: tests/Functional/Web/TwoFactorWebLoginTest.php
+
+		-
+			message: '#^Cannot call method submit\(\) on Symfony\\Bundle\\FrameworkBundle\\KernelBrowser\|null\.$#'
+			identifier: method.nonObject
+			count: 4
+			path: tests/Functional/Web/TwoFactorWebLoginTest.php
+
+		-
+			message: '#^Method App\\Tests\\Functional\\Web\\TwoFactorWebLoginTest\:\:reload\(\) should return App\\Entity\\User but returns App\\Entity\\User\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: tests/Functional/Web/TwoFactorWebLoginTest.php
+
+		-
 			message: '#^Cannot call method flush\(\) on Doctrine\\ORM\\EntityManagerInterface\|null\.$#'
 			identifier: method.nonObject
 			count: 4

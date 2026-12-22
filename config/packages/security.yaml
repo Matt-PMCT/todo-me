@@ -44,6 +44,12 @@ security:
                 username_parameter: _username
                 password_parameter: _password
                 enable_csrf: true
+                failure_handler: App\Security\LoginFailureHandler
+
+            # Second step for accounts with two-factor authentication
+            custom_authenticators:
+                - App\Security\TwoFactorAuthenticator
+            entry_point: form_login
 
             # Shared with POST /api/v1/auth/token
             login_throttling:

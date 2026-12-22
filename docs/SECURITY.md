@@ -153,13 +153,17 @@ When a user with 2FA enabled attempts to log in:
 
 This flow ensures the password is verified before requesting the second factor.
 
+On the web, the sign-in page sends these users to a second page that asks for the code. They have 5 minutes, and are not signed in on the web or the API until the code is right.
+
+Web and API share a limit of 10 code attempts per hour for each account.
+
 ### Recovery
 
-Users who lose access to their authenticator can recover via email:
+Users who lose access to their authenticator can recover via email. Anyone who controls the mailbox can therefore turn off 2FA.
 
-1. User requests recovery at `/2fa/recovery/request`
+1. User requests recovery on the `/2fa-recovery` page (linked from the code page), or with the API at `/2fa/recovery/request`
 2. Server sends recovery link to registered email (valid 24 hours)
-3. User clicks link and completes recovery at `/2fa/recovery/complete`
+3. User opens the link and confirms. Opening it alone changes nothing. The API equivalent is `/2fa/recovery/complete`
 4. 2FA is disabled and API token is invalidated
 
 Users must then log in again and can re-enable 2FA if desired.
@@ -171,6 +175,7 @@ Users must then log in again and can re-enable 2FA if desired.
 | Endpoint | Limit | Window |
 |----------|-------|--------|
 | Login, web and `/auth/token` together | 5 attempts per email and IP address, 25 per IP address | 15 minutes |
+| Two-factor codes | 10 attempts per account | 1 hour |
 | Password reset email | 10 requests per IP address | 1 hour |
 | Invalid API tokens | 100 per IP address | 1 hour |
 | Registration | 10 attempts | 1 hour |

@@ -263,6 +263,24 @@ class TwoFactorLoginApiTest extends ApiTestCase
     // Helper Methods
     // ========================================
 
+    public function testCodeGuessesAreLimitedPerAccount(): void
+    {
+        $user = $this->createUser('2fa-limit@example.com', 'Password123');
+        $this->enable2faForUser($user);
+
+        for ($i = 0; $i <= 10; $i++) {
+            $login = $this->getResponseData($this->apiRequest('POST', '/api/v1/auth/token', [
+                'email' => '2fa-limit@example.com',
+                'password' => 'Password123',
+            ]));
+            $response = $this->apiRequest('POST', '/api/v1/auth/token', [
+                'challengeToken' => $login['challengeToken'],
+                'code' => '000000',
+            ]);
+            $this->assertResponseStatusCode($i < 10 ? Response::HTTP_UNAUTHORIZED : Response::HTTP_TOO_MANY_REQUESTS, $response);
+        }
+    }
+
     private function enable2faForUser($user): string
     {
         $totpService = new TotpService();

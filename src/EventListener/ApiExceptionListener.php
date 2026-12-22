@@ -60,7 +60,7 @@ final class ApiExceptionListener
         // Add any additional headers from HTTP exceptions
         if ($exception instanceof HttpExceptionInterface) {
             foreach ($exception->getHeaders() as $name => $value) {
-                $response->headers->set($name, $value);
+                $response->headers->set($name, is_int($value) ? (string) $value : $value);
             }
         }
 

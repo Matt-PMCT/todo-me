@@ -94,6 +94,11 @@ services:
         arguments:
             $registrationLimiter: '@limiter.registration'
             $passwordResetLimiter: '@limiter.password_reset'
+            $twoFactorRecoveryLimiter: '@limiter.two_factor_recovery'
+
+    App\Service\TwoFactorLoginService:
+        arguments:
+            $twoFactorCodeLimiter: '@limiter.two_factor_code'
 
     # 2FA controller with recovery rate limiter
     App\Controller\Api\TwoFactorController:
