@@ -85,8 +85,12 @@ check_env() {
         warning "APP_ENV is '${APP_ENV:-dev}', should be 'prod' for production"
     fi
 
+    in_vault() { compgen -G "config/secrets/prod/prod.$1.*.php" >/dev/null; }
+
     # Check APP_SECRET
-    if [ -z "$APP_SECRET" ] || [ "$APP_SECRET" = "your_generated_secret_here" ]; then
+    if [ -z "$APP_SECRET" ] && in_vault APP_SECRET; then
+        success "APP_SECRET is in the secrets vault"
+    elif [ -z "$APP_SECRET" ] || [ "$APP_SECRET" = "your_generated_secret_here" ]; then
         error "APP_SECRET is not configured"
     elif [ ${#APP_SECRET} -lt 32 ]; then
         warning "APP_SECRET seems short (< 32 chars)"
@@ -95,7 +99,9 @@ check_env() {
     fi
 
     # Check DATABASE_URL
-    if [ -z "$DATABASE_URL" ]; then
+    if [ -z "$DATABASE_URL" ] && in_vault DATABASE_URL; then
+        success "DATABASE_URL is in the secrets vault"
+    elif [ -z "$DATABASE_URL" ]; then
         error "DATABASE_URL is not configured"
     else
         success "DATABASE_URL is configured"
@@ -106,7 +112,9 @@ check_env() {
     fi
 
     # Check REDIS_URL
-    if [ -z "$REDIS_URL" ]; then
+    if [ -z "$REDIS_URL" ] && in_vault REDIS_URL; then
+        success "REDIS_URL is in the secrets vault"
+    elif [ -z "$REDIS_URL" ]; then
         warning "REDIS_URL is not configured"
     else
         success "REDIS_URL is configured"

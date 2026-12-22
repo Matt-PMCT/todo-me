@@ -4,6 +4,14 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Defaults for secrets, used only when neither the environment, a .env file nor the secrets vault
+    # sets them. They must not be in .env, which would override the vault (docs/SECRETS.md).
+    env(DATABASE_URL): 'postgresql://todo_user:todo_password@db:5432/todo_db?serverVersion=15&charset=utf8'
+    env(REDIS_URL): 'redis://redis:6379'
+    env(MAILER_DSN): 'null://null'
+    # Used with "default:" in framework.yaml: without a vault key, Symfony supplies an empty APP_SECRET.
+    app_secret_default: 'CHANGE_ME_TO_A_SECURE_SECRET_KEY'
+
     redis_url: '%env(REDIS_URL)%'
     api_token_ttl_hours: '%env(int:API_TOKEN_TTL_HOURS)%'
     search_locale_default: 'english'
@@ -113,5 +121,5 @@ services:
     # Issue #55: APP_SECRET validator
     App\EventListener\AppSecretValidator:
         arguments:
-            $appSecret: '%env(APP_SECRET)%'
+            $appSecret: '%kernel.secret%'
             $environment: '%kernel.environment%'

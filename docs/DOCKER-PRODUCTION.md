@@ -64,6 +64,8 @@ CORS_ALLOW_ORIGIN='^https://your-domain\.com$'
 
 Then protect both files: `chmod 600 docker/.env .env.local`.
 
+To store the app's passwords encrypted instead of in `.env.local`, see [Secrets vault](SECRETS.md). `docker/.env` stays as it is.
+
 ### 2. Deploy
 
 ```bash
@@ -270,7 +272,7 @@ The backup is loaded into a new database before anything is replaced, so a bad b
 These backups are on the same server as the app, so they don't cover losing the server. When copying them off:
 
 - Backups contain personal data and aren't encrypted. Encrypt them or store them somewhere private.
-- Also keep a copy of the app's `APP_SECRET`, separately. Two-factor secrets are encrypted with it, so without it users with 2FA can't use their authenticator app after a restore on a new server.
+- Also keep a copy of the app's `APP_SECRET`, separately. Two-factor secrets are encrypted with it, so without it users with 2FA can't use their authenticator app after a restore on a new server. If you use the [secrets vault](SECRETS.md#keep-a-copy-of-the-key), keep a copy of its key too.
 
 ## SSL/TLS Configuration
 

@@ -105,6 +105,18 @@ class AppSecretValidatorTest extends TestCase
         $validator->onConsoleCommand($event);
     }
 
+    public function testSecretsCommandsRunWithoutSecureSecret(): void
+    {
+        $this->expectNotToPerformAssertions();
+
+        $validator = $this->createValidator('', 'prod');
+        $validator->onConsoleCommand(new ConsoleCommandEvent(
+            new Command('secrets:set'),
+            $this->createStub(InputInterface::class),
+            $this->createStub(OutputInterface::class),
+        ));
+    }
+
     public function testValidateOnlyRunsOnce(): void
     {
         $secureSecret = str_repeat('a', 32);
