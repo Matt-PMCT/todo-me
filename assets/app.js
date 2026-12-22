@@ -30,6 +30,5 @@ Alpine.start();
 // Import other modules that don't need alpine:init
 import './js/drag-drop.js';
 import './js/search.js';
-import './js/swipe-gestures.js';
 
 console.log('This log comes from assets/app.js - welcome to AssetMapper!');

@@ -85,6 +85,8 @@ class SyncApiTest extends ApiTestCase
         $this->assertGreaterThan($initialVersion, $data['version']);
         $this->assertNotEmpty($data['changes']);
 
+        $this->assertTrue($data['complete']);
+
         $lastChange = end($data['changes']);
         $this->assertSame('task', $lastChange['entityType']);
         $this->assertSame('created', $lastChange['action']);

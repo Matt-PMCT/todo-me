@@ -12,6 +12,7 @@ document.addEventListener('alpine:init', () => {
         pollTimer: null,
         consecutiveFailures: 0,
         baseInterval: 30,
+        lastInputAt: 0,
 
         init() {
             const body = document.body;
@@ -26,6 +27,8 @@ document.addEventListener('alpine:init', () => {
             if (this.interval <= 0) return;
 
             this.startPolling();
+
+            document.addEventListener('input', () => { this.lastInputAt = Date.now(); }, true);
 
             // Pause/resume on visibility change
             document.addEventListener('visibilitychange', () => {
@@ -84,15 +87,16 @@ document.addEventListener('alpine:init', () => {
                 this.interval = this.baseInterval;
 
                 if (data.version < this.version) {
-                    // Server version reset (Redis restart). Reset and reload.
+                    // Server version reset (Redis data lost). Reset and reload.
                     this.version = data.version;
-                    this.debouncedReload();
+                    this.reloadWhenIdle();
                     return;
                 }
 
                 if (data.version > this.version) {
                     this.version = data.version;
                     this.processChanges(data.changes || []);
+                    if (!data.complete) this.reloadWhenIdle();
                 }
             } catch (e) {
                 this.handleFailure();
@@ -138,17 +142,35 @@ document.addEventListener('alpine:init', () => {
             } else if (action === 'created' || action === 'updated') {
                 // Reload the page for simplicity; a more advanced approach
                 // would fetch and patch individual task HTML
-                this.debouncedReload();
+                this.reloadWhenIdle();
             }
         },
 
+        /**
+         * Would a reload lose something? An empty field that has focus doesn't count: quick-add
+         * keeps focus after each task, so the page would never refresh.
+         */
+        isBusy() {
+            const isVisible = (el) => el.getClientRects().length > 0;
+
+            return Date.now() - this.lastInputAt < 10000
+                || [...document.querySelectorAll('[data-unsaved]')].some((el) => el.value.trim() !== '')
+                || [...document.querySelectorAll('[role="dialog"], [role="menu"]')].some(isVisible);
+        },
+
         _reloadTimer: null,
-        debouncedReload() {
-            // Debounce reloads: wait 500ms for batch changes to settle
-            if (this._reloadTimer) clearTimeout(this._reloadTimer);
+        reloadWhenIdle(delay = 500) {
+            // Only pages that list tasks can be out of date
+            if (!document.querySelector('[data-sync-reload]')) return;
+
+            clearTimeout(this._reloadTimer);
             this._reloadTimer = setTimeout(() => {
-                window.location.reload();
-            }, 500);
+                if (this.isBusy()) {
+                    this.reloadWhenIdle(1000);
+                } else {
+                    window.location.reload();
+                }
+            }, delay);
         }
     });
 });

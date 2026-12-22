@@ -1,5 +1,5 @@
 {# Task item partial - reusable component for task display #}
-{# Expects: task (Task entity), taskSpacing (optional, from parent context) #}
+{# Expects: task (Task entity), taskSpacing (optional, from parent context), dimmed (optional, fades the content) #}
 
 <div data-task-item
      data-task-id="{{ task.id }}"
@@ -9,7 +9,8 @@
      @closeAll.window="showDeleteModal = false; actionsMenuOpen = false; statusDropdownOpen = false; priorityDropdownOpen = false; dueDateDropdownOpen = false; projectDropdownOpen = false"
      @toggle-subtasks.window="if ($event.detail.taskId === '{{ task.id }}') { $store.subtasks?.toggle('{{ task.id }}') }"
      tabindex="-1">
-    <div class="flex items-start justify-between">
+    {# Fading the whole card would put its open menus and dialog behind the next card #}
+    <div class="flex items-start justify-between {{ dimmed|default(false) ? 'opacity-75 has-[[aria-expanded=true]]:opacity-100' }}">
         <div class="flex-1 min-w-0">
             {# Task title and status #}
             <div class="flex items-center gap-3">
@@ -467,6 +468,7 @@
                       ">
                     <div class="flex-shrink-0 h-4 w-4 rounded border border-dashed border-gray-300 dark:border-gray-500"></div>
                     <input type="text"
+                           data-unsaved
                            x-model="title"
                            placeholder="Add subtask..."
                            class="flex-1 text-sm border-0 border-b border-transparent focus:border-teal-500 focus:ring-0 py-1 px-0 placeholder-gray-400 dark:placeholder-gray-500 bg-transparent dark:text-gray-100"

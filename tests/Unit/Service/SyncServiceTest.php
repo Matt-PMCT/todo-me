@@ -52,21 +52,12 @@ class SyncServiceTest extends UnitTestCase
             ->method('listTrim')
             ->with('sync:changes:user-abc', -100, -1);
 
-        $expireCalls = [];
-        $this->redisService->expects($this->exactly(2))
+        // Only the list expires. If the version did too, it would restart at 0 and open tabs would reload.
+        $this->redisService->expects($this->once())
             ->method('expire')
-            ->willReturnCallback(function (string $key, int $ttl) use (&$expireCalls): bool {
-                $expireCalls[] = [$key, $ttl];
-
-                return true;
-            });
+            ->with('sync:changes:user-abc', 300);
 
         $this->syncService->recordChange($user, 'task', 'created', 'task-123', 'tab-1');
-
-        $this->assertSame([
-            ['sync:version:user-abc', 300],
-            ['sync:changes:user-abc', 300],
-        ], $expireCalls);
     }
 
     public function testRecordChangeWithNullTabId(): void
@@ -196,31 +187,18 @@ class SyncServiceTest extends UnitTestCase
         $this->assertSame(0, $version);
     }
 
-    public function testRecordChangeSetsVersionKeyTtl(): void
+    public function testGetChangesSinceIsIncompleteWhenChangesAreGone(): void
     {
-        $user = $this->createUserWithId('user-ttl');
+        $user = $this->createUserWithId('user-abc');
 
-        $this->redisService->method('increment')
-            ->willReturn(5);
+        $this->redisService->method('get')->willReturn('7');
+        // Changes 5 and 6 expired or were trimmed
+        $this->redisService->method('listRange')->willReturn([
+            json_encode(['version' => 7, 'entityType' => 'task', 'action' => 'updated', 'entityId' => 'a']),
+        ]);
 
-        $this->redisService->method('listPush');
-        $this->redisService->method('listTrim');
-
-        $expiredKeys = [];
-        $this->redisService->expects($this->exactly(2))
-            ->method('expire')
-            ->willReturnCallback(function (string $key, int $ttl) use (&$expiredKeys): bool {
-                $expiredKeys[$key] = $ttl;
-
-                return true;
-            });
-
-        $this->syncService->recordChange($user, 'task', 'updated', 'task-456', 'tab-x');
-
-        // Both version and changes keys get the same TTL
-        $this->assertArrayHasKey('sync:version:user-ttl', $expiredKeys);
-        $this->assertArrayHasKey('sync:changes:user-ttl', $expiredKeys);
-        $this->assertSame(300, $expiredKeys['sync:version:user-ttl']);
-        $this->assertSame(300, $expiredKeys['sync:changes:user-ttl']);
+        $this->assertFalse($this->syncService->getChangesSince($user, 4)['complete']);
+        $this->assertTrue($this->syncService->getChangesSince($user, 6)['complete']);
+        $this->assertTrue($this->syncService->getChangesSince($user, 7)['complete']);
     }
 }
