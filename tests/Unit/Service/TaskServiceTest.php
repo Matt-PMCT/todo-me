@@ -278,9 +278,7 @@ class TaskServiceTest extends UnitTestCase
 
         $result = $this->taskService->update($task, $dto);
 
-        $this->assertArrayHasKey('task', $result);
-        $this->assertArrayHasKey('undoToken', $result);
-        $this->assertEquals('undo-token-123', $result['undoToken']);
+        $this->assertEquals('undo-token-123', $result->undoToken);
     }
 
     public function testUpdateTaskModifiesTitle(): void
@@ -296,7 +294,7 @@ class TaskServiceTest extends UnitTestCase
 
         $result = $this->taskService->update($task, $dto);
 
-        $this->assertEquals('Updated Title', $result['task']->getTitle());
+        $this->assertEquals('Updated Title', $result->task->getTitle());
     }
 
     public function testUpdateTaskModifiesDescription(): void
@@ -313,7 +311,7 @@ class TaskServiceTest extends UnitTestCase
 
         $result = $this->taskService->update($task, $dto);
 
-        $this->assertEquals('New Description', $result['task']->getDescription());
+        $this->assertEquals('New Description', $result->task->getDescription());
     }
 
     public function testUpdateTaskClearsDescription(): void
@@ -330,7 +328,7 @@ class TaskServiceTest extends UnitTestCase
 
         $result = $this->taskService->update($task, $dto);
 
-        $this->assertNull($result['task']->getDescription());
+        $this->assertNull($result->task->getDescription());
     }
 
     public function testUpdateTaskValidatesStatus(): void
@@ -346,7 +344,7 @@ class TaskServiceTest extends UnitTestCase
 
         $result = $this->taskService->update($task, $dto);
 
-        $this->assertEquals(Task::STATUS_COMPLETED, $result['task']->getStatus());
+        $this->assertEquals(Task::STATUS_COMPLETED, $result->task->getStatus());
     }
 
     public function testUpdateTaskValidatesPriority(): void
@@ -362,7 +360,7 @@ class TaskServiceTest extends UnitTestCase
 
         $result = $this->taskService->update($task, $dto);
 
-        $this->assertEquals(4, $result['task']->getPriority());
+        $this->assertEquals(4, $result->task->getPriority());
     }
 
     // ========================================

@@ -158,6 +158,8 @@ src/
 
 **Undo System:** UndoService creates Redis-stored tokens (60s TTL) before mutations. UndoToken is an immutable value object.
 
+**Changing tasks:** `TaskService::update()` and `changeStatus()` check everything that can fail first, then change the task under a row lock. Both use `updateSeries()`, which creates or removes the next task of a repeating series. `Task::$previousTask` links it to the one that created it, so there is never a second copy.
+
 **Ending access:** `User::endAllLogins()` ends all web sessions, remember-me cookies (through `sessionVersion`) and the API login token. Call it whenever someone else may have access. The session check is `User::isEqualTo()`, used by the web firewall and `SessionApiAuthenticator`.
 
 **Web login with 2FA:** after the password check, `LoginAuthenticationHandler` stops the login with `TwoFactorRequiredException`; `TwoFactorAuthenticator` signs the user in once the code is right. There is no half-authenticated state.

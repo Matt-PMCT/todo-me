@@ -30,6 +30,7 @@ use App\Service\Recurrence\NextDateCalculator;
 use App\Service\Recurrence\RecurrenceRuleParser;
 use App\ValueObject\RecurrenceRule;
 use App\ValueObject\UndoToken;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -300,13 +301,13 @@ final class TaskService
      * @param Task              $task The task to update
      * @param UpdateTaskRequest $dto  The update data
      *
-     * @return array{task: Task, undoToken: string|null}
+     * @return TaskStatusResult The task, the next one if this completed a repeating task, and an undo token
      *
      * @throws ValidationException     If validation fails
      * @throws EntityNotFoundException If project or tags are not found
      * @throws ForbiddenException      If user doesn't own the project
      */
-    public function update(Task $task, UpdateTaskRequest $dto): array
+    public function update(Task $task, UpdateTaskRequest $dto): TaskStatusResult
     {
         // Validate the DTO
         $this->validationHelper->validate($dto);
@@ -326,136 +327,145 @@ final class TaskService
             ? $this->parseRecurrence($dto->recurrenceRule, $task->getOwner())
             : null;
 
-        // Store previous state for undo
-        $previousState = $this->taskStateService->serializeTaskState($task);
+        [$nextTask, $previousState, $movedSubtaskIds] = $this->withLock($task, function () use ($task, $dto, $dueDate, $dueTime, $project, $tags, $recurrenceRule): array {
+            $nextRule = $this->ruleForNextTask($task, $dto->status, $recurrenceRule);
 
-        // Track changes for activity log
-        $changes = [];
-        $oldTitle = $task->getTitle();
-        $oldDescription = $task->getDescription();
-        $oldStatus = $task->getStatus();
-        $oldPriority = $task->getPriority();
-        $oldDueDate = $task->getDueDate()?->format('Y-m-d');
-        $oldProjectId = $task->getProject()?->getId();
+            // Store previous state for undo
+            $previousState = $this->taskStateService->serializeTaskState($task);
 
-        // Update title
-        if ($dto->title !== null) {
-            $task->setTitle($dto->title);
-        }
+            // Track changes for activity log
+            $changes = [];
+            $oldTitle = $task->getTitle();
+            $oldDescription = $task->getDescription();
+            $oldStatus = $task->getStatus();
+            $oldPriority = $task->getPriority();
+            $oldDueDate = $task->getDueDate()?->format('Y-m-d');
+            $oldProjectId = $task->getProject()?->getId();
 
-        // Update description
-        if ($dto->description !== null) {
-            $task->setDescription($dto->description);
-        } elseif ($dto->clearDescription) {
-            $task->setDescription(null);
-        }
+            // Update title
+            if ($dto->title !== null) {
+                $task->setTitle($dto->title);
+            }
 
-        // Update status
-        if ($dto->status !== null) {
-            $task->setStatus($dto->status);
-        }
+            // Update description
+            if ($dto->description !== null) {
+                $task->setDescription($dto->description);
+            } elseif ($dto->clearDescription) {
+                $task->setDescription(null);
+            }
 
-        // Update priority
-        if ($dto->priority !== null) {
-            $task->setPriority($dto->priority);
-        }
+            // Update status
+            if ($dto->status !== null) {
+                $task->setStatus($dto->status);
+            }
 
-        // Update due date
-        if ($dueDate !== null) {
-            $task->setDueDate($dueDate);
-        } elseif ($dto->clearDueDate) {
-            $task->setDueDate(null);
-        }
+            // Update priority
+            if ($dto->priority !== null) {
+                $task->setPriority($dto->priority);
+            }
 
-        // Update due time
-        if ($dueTime !== null) {
-            $task->setDueTime($dueTime);
-        } elseif ($dto->clearDueTime) {
-            $task->setDueTime(null);
-        }
+            // Update due date
+            if ($dueDate !== null) {
+                $task->setDueDate($dueDate);
+            } elseif ($dto->clearDueDate) {
+                $task->setDueDate(null);
+            }
 
-        // Update project
-        if ($project !== null) {
-            $task->setProject($project);
-        } elseif ($dto->clearProject) {
-            $task->setProject(null);
-        }
+            // Update due time
+            if ($dueTime !== null) {
+                $task->setDueTime($dueTime);
+            } elseif ($dto->clearDueTime) {
+                $task->setDueTime(null);
+            }
 
-        // Cascade project changes to subtasks (only from parent tasks)
-        if (($dto->projectId !== null || $dto->clearProject) && $task->getParentTask() === null) {
-            foreach ($task->getSubtasks() as $subtask) {
-                if ($subtask->getProject() !== $task->getProject()) {
-                    $subtask->setProject($task->getProject());
-                    $this->syncService->recordChange($task->getOwner(), 'task', 'updated', $subtask->getId(), $this->getOriginTabId());
+            // Update project
+            if ($project !== null) {
+                $task->setProject($project);
+            } elseif ($dto->clearProject) {
+                $task->setProject(null);
+            }
+
+            $movedSubtaskIds = [];
+
+            // Cascade project changes to subtasks (only from parent tasks)
+            if (($dto->projectId !== null || $dto->clearProject) && $task->getParentTask() === null) {
+                foreach ($task->getSubtasks() as $subtask) {
+                    if ($subtask->getProject() !== $task->getProject()) {
+                        $subtask->setProject($task->getProject());
+                        $movedSubtaskIds[] = $subtask->getId();
+                    }
                 }
             }
-        }
 
-        // Update tags
-        if ($tags !== null) {
-            foreach ($task->getTags()->toArray() as $tag) {
-                $task->removeTag($tag);
+            // Update tags
+            if ($tags !== null) {
+                foreach ($task->getTags()->toArray() as $tag) {
+                    $task->removeTag($tag);
+                }
+                foreach ($tags as $tag) {
+                    $task->addTag($tag);
+                }
             }
-            foreach ($tags as $tag) {
-                $task->addTag($tag);
-            }
-        }
 
-        // Update recurrence
-        if ($dto->clearRecurrence) {
-            $task->setIsRecurring(false);
-            $task->setRecurrenceRule(null);
-            $task->setRecurrenceType(null);
-            $task->setRecurrenceEndDate(null);
-        } elseif ($recurrenceRule !== null) {
-            $this->applyRecurrence($task, $recurrenceRule);
-        } elseif ($dto->isRecurring !== null) {
-            $task->setIsRecurring($dto->isRecurring);
-            if (!$dto->isRecurring) {
+            // Update recurrence
+            if ($dto->clearRecurrence) {
+                $task->setIsRecurring(false);
                 $task->setRecurrenceRule(null);
                 $task->setRecurrenceType(null);
                 $task->setRecurrenceEndDate(null);
+            } elseif ($recurrenceRule !== null) {
+                $this->applyRecurrence($task, $recurrenceRule);
+            } elseif ($dto->isRecurring !== null) {
+                $task->setIsRecurring($dto->isRecurring);
+                if (!$dto->isRecurring) {
+                    $task->setRecurrenceRule(null);
+                    $task->setRecurrenceType(null);
+                    $task->setRecurrenceEndDate(null);
+                }
             }
-        }
 
-        // Build changes array for activity log
-        if ($dto->title !== null && $task->getTitle() !== $oldTitle) {
-            $changes['title'] = ['old' => $oldTitle, 'new' => $task->getTitle()];
-        }
-        if (($dto->description !== null || $dto->clearDescription) && $task->getDescription() !== $oldDescription) {
-            $changes['description'] = ['old' => $oldDescription, 'new' => $task->getDescription()];
-        }
-        if ($dto->status !== null && $task->getStatus() !== $oldStatus) {
-            $changes['status'] = ['old' => $oldStatus, 'new' => $task->getStatus()];
-        }
-        if ($dto->priority !== null && $task->getPriority() !== $oldPriority) {
-            $changes['priority'] = ['old' => $oldPriority, 'new' => $task->getPriority()];
-        }
-        $newDueDate = $task->getDueDate()?->format('Y-m-d');
-        if (($dto->dueDate !== null || $dto->clearDueDate) && $newDueDate !== $oldDueDate) {
-            $changes['dueDate'] = ['old' => $oldDueDate, 'new' => $newDueDate];
-        }
-        $newProjectId = $task->getProject()?->getId();
-        if (($dto->projectId !== null || $dto->clearProject) && $newProjectId !== $oldProjectId) {
-            $changes['projectId'] = ['old' => $oldProjectId, 'new' => $newProjectId];
-        }
+            // Build changes array for activity log
+            if ($dto->title !== null && $task->getTitle() !== $oldTitle) {
+                $changes['title'] = ['old' => $oldTitle, 'new' => $task->getTitle()];
+            }
+            if (($dto->description !== null || $dto->clearDescription) && $task->getDescription() !== $oldDescription) {
+                $changes['description'] = ['old' => $oldDescription, 'new' => $task->getDescription()];
+            }
+            if ($dto->status !== null && $task->getStatus() !== $oldStatus) {
+                $changes['status'] = ['old' => $oldStatus, 'new' => $task->getStatus()];
+            }
+            if ($dto->priority !== null && $task->getPriority() !== $oldPriority) {
+                $changes['priority'] = ['old' => $oldPriority, 'new' => $task->getPriority()];
+            }
+            $newDueDate = $task->getDueDate()?->format('Y-m-d');
+            if (($dto->dueDate !== null || $dto->clearDueDate) && $newDueDate !== $oldDueDate) {
+                $changes['dueDate'] = ['old' => $oldDueDate, 'new' => $newDueDate];
+            }
+            $newProjectId = $task->getProject()?->getId();
+            if (($dto->projectId !== null || $dto->clearProject) && $newProjectId !== $oldProjectId) {
+                $changes['projectId'] = ['old' => $oldProjectId, 'new' => $newProjectId];
+            }
 
-        // Log the update if there were changes
-        if (!empty($changes)) {
-            $this->activityLogService->logTaskUpdated($task, $changes);
+            // Log the update if there were changes
+            if (!empty($changes)) {
+                $this->activityLogService->logTaskUpdated($task, $changes);
+            }
+
+            $nextTask = $this->updateSeries($task, $oldStatus, $nextRule, $previousState);
+
+            $this->entityManager->flush();
+
+            return [$nextTask, $previousState, $movedSubtaskIds];
+        });
+
+        foreach ($movedSubtaskIds as $subtaskId) {
+            $this->syncService->recordChange($task->getOwner(), 'task', 'updated', $subtaskId, $this->getOriginTabId());
         }
+        $this->recordStatusSync($task, $nextTask, $previousState);
 
-        $this->entityManager->flush();
-
-        $this->syncService->recordChange($task->getOwner(), 'task', 'updated', $task->getId(), $this->getOriginTabId());
-
-        // Create undo token
         $undoToken = $this->taskUndoService->createUpdateUndoToken($task, $previousState);
 
-        return [
-            'task' => $task,
-            'undoToken' => $undoToken,
-        ];
+        return new TaskStatusResult($task, $nextTask, $undoToken, $previousState);
     }
 
     /**
@@ -480,11 +490,11 @@ final class TaskService
 
         // The database would delete subtasks and clear series links by itself, but Doctrine wouldn't
         // notice, and its stale copies would break later changes in the same batch
-        $followerIds = $this->taskRepository->findIdsByOriginalTask($task);
+        $followerIds = $this->taskRepository->findIdsLinkedTo($task);
         $deletedIds = [$taskId];
         foreach ($this->taskRepository->findSubtasksByParent($task) as $subtask) {
             $deletedIds[] = $subtask->getId();
-            $followerIds = [...$followerIds, ...$this->taskRepository->findIdsByOriginalTask($subtask)];
+            $followerIds = [...$followerIds, ...$this->taskRepository->findIdsLinkedTo($subtask)];
             $this->entityManager->remove($subtask);
         }
         $this->entityManager->remove($task);
@@ -518,45 +528,129 @@ final class TaskService
         // Validate status
         $this->validationHelper->validateTaskStatus($newStatus);
 
-        // Store previous state for undo
-        $previousState = $this->taskStateService->serializeStatusState($task);
+        [$nextTask, $previousState] = $this->withLock($task, function () use ($task, $newStatus): array {
+            $nextRule = $this->ruleForNextTask($task, $newStatus);
+            $previousState = $this->taskStateService->serializeStatusState($task);
+            $previousStatus = $task->getStatus();
 
-        $previousStatus = $task->getStatus();
+            $task->setStatus($newStatus);
 
-        // Update status
-        $task->setStatus($newStatus);
-
-        // Log completion or status change
-        if ($newStatus === Task::STATUS_COMPLETED && $previousStatus !== Task::STATUS_COMPLETED) {
-            $this->activityLogService->logTaskCompleted($task);
-        } elseif ($newStatus !== $previousStatus) {
-            $this->activityLogService->logTaskUpdated($task, [
-                'status' => ['old' => $previousStatus, 'new' => $newStatus],
-            ]);
-        }
-
-        $this->entityManager->flush();
-
-        $this->syncService->recordChange($task->getOwner(), 'task', 'updated', $task->getId(), $this->getOriginTabId());
-
-        // Handle recurring task completion
-        $nextTask = null;
-        if ($newStatus === Task::STATUS_COMPLETED
-            && $previousStatus !== Task::STATUS_COMPLETED
-            && $task->isRecurring()
-        ) {
-            $nextTask = $this->createNextRecurringInstance($task);
-
-            // Store the generated next task ID for undo
-            if ($nextTask !== null) {
-                $previousState['_generatedNextTaskId'] = $nextTask->getId();
+            if ($newStatus === Task::STATUS_COMPLETED && $previousStatus !== Task::STATUS_COMPLETED) {
+                $this->activityLogService->logTaskCompleted($task);
+            } elseif ($newStatus !== $previousStatus) {
+                $this->activityLogService->logTaskUpdated($task, [
+                    'status' => ['old' => $previousStatus, 'new' => $newStatus],
+                ]);
             }
-        }
 
-        // Create undo token
+            $nextTask = $this->updateSeries($task, $previousStatus, $nextRule, $previousState);
+
+            $this->entityManager->flush();
+
+            return [$nextTask, $previousState];
+        });
+
+        $this->recordStatusSync($task, $nextTask, $previousState);
+
         $undoToken = $this->taskUndoService->createStatusChangeUndoToken($task, $previousState);
 
-        return new TaskStatusResult($task, $nextTask, $undoToken);
+        return new TaskStatusResult($task, $nextTask, $undoToken, $previousState);
+    }
+
+    /**
+     * Runs a change on the latest version of a task while no other request can change it.
+     *
+     * Not wrapInTransaction(): that closes the entity manager on any exception, which would fail
+     * the rest of a batch.
+     *
+     * @template T
+     *
+     * @param callable(): T $change
+     *
+     * @return T
+     */
+    private function withLock(Task $task, callable $change): mixed
+    {
+        $this->entityManager->beginTransaction();
+
+        try {
+            $this->entityManager->refresh($task, LockMode::PESSIMISTIC_WRITE);
+            $result = $change();
+            $this->entityManager->commit();
+
+            return $result;
+        } catch (\Throwable $e) {
+            $this->entityManager->rollback();
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Parses the rule for the next task, if this change completes a repeating one.
+     * Called before changing anything, because parsing can fail.
+     */
+    private function ruleForNextTask(Task $task, ?string $newStatus, ?RecurrenceRule $newRule = null): ?RecurrenceRule
+    {
+        if ($newStatus !== Task::STATUS_COMPLETED || $task->isCompleted()) {
+            return null;
+        }
+
+        if ($newRule === null && $task->isRecurring() && $task->getRecurrenceRule() !== null) {
+            return $this->parseRecurrence($task->getRecurrenceRule(), $task->getOwner());
+        }
+
+        return $newRule;
+    }
+
+    /**
+     * Creates the next task when a repeating one is completed, and removes it again when that one is
+     * reopened, unless it was edited. Stores what an undo needs in $previousState.
+     *
+     * @param array<string, mixed> $previousState
+     */
+    private function updateSeries(Task $task, string $previousStatus, ?RecurrenceRule $nextRule, array &$previousState): ?Task
+    {
+        if ($task->isCompleted() === ($previousStatus === Task::STATUS_COMPLETED)) {
+            return null;
+        }
+
+        $nextTask = $this->taskRepository->findOneBy(['previousTask' => $task]);
+
+        if (!$task->isCompleted()) {
+            $removedState = $nextTask !== null ? $this->taskUndoService->removeNextTaskIfUntouched($nextTask) : null;
+            if ($removedState !== null) {
+                $previousState['_removedNextTask'] = $removedState;
+            }
+
+            return null;
+        }
+
+        if ($nextTask !== null || $nextRule === null || !$task->isRecurring()) {
+            return null;
+        }
+
+        $nextTask = $this->createNextRecurringInstance($task, $nextRule);
+        if ($nextTask !== null) {
+            $previousState['_generatedNextTaskId'] = $nextTask->getId();
+        }
+
+        return $nextTask;
+    }
+
+    /**
+     * @param array<string, mixed> $previousState
+     */
+    private function recordStatusSync(Task $task, ?Task $nextTask, array $previousState): void
+    {
+        $owner = $task->getOwner();
+        $this->syncService->recordChange($owner, 'task', 'updated', $task->getId(), $this->getOriginTabId());
+        if ($nextTask !== null) {
+            $this->syncService->recordChange($owner, 'task', 'created', $nextTask->getId(), $this->getOriginTabId());
+        }
+        if (isset($previousState['_removedNextTask'])) {
+            $this->syncService->recordChange($owner, 'task', 'deleted', $previousState['_removedNextTask']['id'], $this->getOriginTabId());
+        }
     }
 
     /**
@@ -590,21 +684,16 @@ final class TaskService
     }
 
     /**
-     * Creates the next instance of a recurring task.
+     * Creates the next instance of a recurring task. The caller flushes.
      *
-     * @param Task $completedTask The task that was just completed
+     * @param Task           $completedTask The task that was just completed
+     * @param RecurrenceRule $rule          Its parsed recurrence rule
      *
      * @return Task|null The next instance, or null if recurrence has ended
      */
-    public function createNextRecurringInstance(Task $completedTask): ?Task
+    private function createNextRecurringInstance(Task $completedTask, RecurrenceRule $rule): ?Task
     {
-        if (!$completedTask->isRecurring() || $completedTask->getRecurrenceRule() === null) {
-            return null;
-        }
-
-        // Parse the recurrence rule
         $timezone = $completedTask->getOwner()?->getTimezone() ?? 'UTC';
-        $rule = $this->recurrenceRuleParser->parse($completedTask->getRecurrenceRule(), $timezone);
 
         // Determine the reference date based on recurrence type
         // Issue #125: "completed on" is a date in the owner's timezone
@@ -647,15 +736,17 @@ final class TaskService
         // If this is the first task (no original), it becomes the original for the chain
         $originalTask = $completedTask->getOriginalTask() ?? $completedTask;
         $nextTask->setOriginalTask($originalTask);
+        $nextTask->setPreviousTask($completedTask);
+        $nextTask->setParentTask($completedTask->getParentTask());
+
+        // Equal until someone edits the task
+        $nextTask->setUpdatedAt($nextTask->getCreatedAt());
 
         // Set position
         $maxPosition = $this->taskRepository->getMaxPosition($completedTask->getOwner(), $completedTask->getProject());
         $nextTask->setPosition($maxPosition + 1);
 
         $this->entityManager->persist($nextTask);
-        $this->entityManager->flush();
-
-        $this->syncService->recordChange($completedTask->getOwner(), 'task', 'created', $nextTask->getId(), $this->getOriginTabId());
 
         return $nextTask;
     }

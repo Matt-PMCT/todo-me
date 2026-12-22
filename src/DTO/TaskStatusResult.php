@@ -11,10 +11,14 @@ use App\Entity\Task;
  */
 final class TaskStatusResult
 {
+    /**
+     * @param array<string, mixed> $previousState What an undo needs
+     */
     public function __construct(
         public readonly Task $task,
         public readonly ?Task $nextTask = null,
         public readonly ?string $undoToken = null,
+        public readonly array $previousState = [],
     ) {
     }
 
@@ -37,6 +41,10 @@ final class TaskStatusResult
 
         if ($this->nextTask !== null) {
             $data['nextTask'] = TaskResponse::fromTask($this->nextTask)->toArray();
+        }
+
+        if (isset($this->previousState['_removedNextTask'])) {
+            $data['removedNextTaskId'] = $this->previousState['_removedNextTask']['id'];
         }
 
         return $data;

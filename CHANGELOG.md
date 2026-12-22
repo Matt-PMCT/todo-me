@@ -51,6 +51,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reminders are sent directly by a cron job instead of through a message queue, which never worked. Due soon alerts are only for tasks with a due time, and wait until quiet hours end
 
 ### Fixed
+- Completing a repeating task on the website, or with a general update, creates the next one instead of ending the series
+- Completing a repeating task twice, or on two devices at once, no longer creates duplicates. Reopening it removes the next one unless you edited it
+- Undo no longer deletes the next repeating task if you edited it, and batch undo removes it if you didn't
+- The next task of a repeating subtask stays under the same parent
 - Undoing a delete brings back subtasks, the parent, the repeating series and the original IDs. The website now offers Undo after deleting a task
 - A change reported as failed in a batch is no longer partly saved, and batch undo covers only what succeeded
 - Clearing a due date or project through MCP works instead of setting today's date or failing
