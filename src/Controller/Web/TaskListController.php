@@ -220,9 +220,12 @@ class TaskListController extends AbstractController
         try {
             $task = $this->taskService->findByIdOrFail($id, $user);
             $taskTitle = $task->getTitle();
-            $this->taskService->delete($task);
+            $undoToken = $this->taskService->delete($task);
 
-            $this->addFlash('success', sprintf('Task "%s" has been deleted.', $taskTitle));
+            $this->addFlash('success', [
+                'message' => sprintf('Task "%s" has been deleted.', $taskTitle),
+                'undoToken' => $undoToken?->token,
+            ]);
         } catch (\Exception $e) {
             $this->addFlash('error', 'Failed to delete task: '.$e->getMessage());
         }

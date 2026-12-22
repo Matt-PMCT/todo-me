@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Doctrine\TaskIdGenerator;
 use App\Interface\UserOwnedInterface;
 use App\Repository\TaskRepository;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -48,7 +49,7 @@ class Task implements UserOwnedInterface
     #[ORM\Id]
     #[ORM\Column(type: 'guid')]
     #[ORM\GeneratedValue(strategy: 'CUSTOM')]
-    #[ORM\CustomIdGenerator(class: 'doctrine.uuid_generator')]
+    #[ORM\CustomIdGenerator(class: TaskIdGenerator::class)]
     private ?string $id = null;
 
     #[ORM\Column(type: Types::STRING, length: 500)]
@@ -532,6 +533,9 @@ class Task implements UserOwnedInterface
      */
     public function restoreFromState(array $state): void
     {
+        // Only a deleted task has no ID yet: it gets its old one back
+        $this->id ??= $state['id'] ?? null;
+
         if (isset($state['title'])) {
             $this->title = $state['title'];
         }

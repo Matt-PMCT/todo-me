@@ -478,11 +478,28 @@ final class TaskService
         // Log the deletion
         $this->activityLogService->logTaskDeleted($owner, $taskId, $taskTitle);
 
-        // Remove the task
+        // The database would delete subtasks and clear series links by itself, but Doctrine wouldn't
+        // notice, and its stale copies would break later changes in the same batch
+        $followerIds = $this->taskRepository->findIdsByOriginalTask($task);
+        $deletedIds = [$taskId];
+        foreach ($this->taskRepository->findSubtasksByParent($task) as $subtask) {
+            $deletedIds[] = $subtask->getId();
+            $followerIds = [...$followerIds, ...$this->taskRepository->findIdsByOriginalTask($subtask)];
+            $this->entityManager->remove($subtask);
+        }
         $this->entityManager->remove($task);
         $this->entityManager->flush();
 
-        $this->syncService->recordChange($owner, 'task', 'deleted', $taskId, $this->getOriginTabId());
+        foreach (array_diff($followerIds, $deletedIds) as $followerId) {
+            $follower = $this->entityManager->getUnitOfWork()->tryGetById($followerId, Task::class);
+            if ($follower instanceof Task) {
+                $this->entityManager->refresh($follower);
+            }
+        }
+
+        foreach ($deletedIds as $deletedId) {
+            $this->syncService->recordChange($owner, 'task', 'deleted', $deletedId, $this->getOriginTabId());
+        }
 
         return $undoToken;
     }

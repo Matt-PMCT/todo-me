@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Interface\TaskStateServiceInterface;
 use App\Repository\ProjectRepository;
 use App\Repository\TagRepository;
+use App\Repository\TaskRepository;
 
 /**
  * Service for task state serialization and deserialization.
@@ -23,6 +24,7 @@ final class TaskStateService implements TaskStateServiceInterface
     public function __construct(
         private readonly ProjectRepository $projectRepository,
         private readonly TagRepository $tagRepository,
+        private readonly TaskRepository $taskRepository,
     ) {
     }
 
@@ -58,6 +60,20 @@ final class TaskStateService implements TaskStateServiceInterface
             'recurrenceType' => $task->getRecurrenceType(),
             'recurrenceEndDate' => $task->getRecurrenceEndDate()?->format('Y-m-d'),
             'originalTaskId' => $task->getOriginalTask()?->getId(),
+            'parentTaskId' => $task->getParentTask()?->getId(),
+        ];
+    }
+
+    /**
+     * Serializes everything that deleting a task removes: the task, its subtasks and its place in a series.
+     *
+     * @return array<string, mixed> State for TaskUndoServiceInterface::restoreDeletedTask()
+     */
+    public function serializeDeletedTask(Task $task): array
+    {
+        return $this->serializeTaskState($task) + [
+            'followerIds' => $this->taskRepository->findIdsByOriginalTask($task),
+            'subtasks' => array_map($this->serializeDeletedTask(...), $this->taskRepository->findSubtasksByParent($task)),
         ];
     }
 
@@ -93,6 +109,14 @@ final class TaskStateService implements TaskStateServiceInterface
         $task->setOwner($user);
 
         $this->applyStateToTask($task, $state);
+
+        // Either may have been deleted since
+        if (isset($state['parentTaskId'])) {
+            $task->setParentTask($this->taskRepository->findOneByOwnerAndId($user, $state['parentTaskId']));
+        }
+        if (isset($state['originalTaskId'])) {
+            $task->setOriginalTask($this->taskRepository->findOneByOwnerAndId($user, $state['originalTaskId']));
+        }
 
         // Restore timestamps
         if (isset($state['createdAt'])) {

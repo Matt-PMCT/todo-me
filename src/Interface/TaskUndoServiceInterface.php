@@ -71,4 +71,11 @@ interface TaskUndoServiceInterface
      * @return Task The restored task
      */
     public function undo(User $user, string $token): Task;
+
+    /**
+     * Restores a deleted task with its subtasks, original IDs and place in a series.
+     *
+     * @param array<string, mixed> $state The state from TaskStateServiceInterface::serializeDeletedTask()
+     */
+    public function restoreDeletedTask(User $user, array $state): Task;
 }
